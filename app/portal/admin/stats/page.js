@@ -1,5 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import axiosInstance from "@/lib/axios";
 import {
   FaSearch,
@@ -10,6 +11,7 @@ import {
 } from "react-icons/fa";
 
 export default function GymStats() {
+  const router = useRouter();
   // State variables
   const [loading, setLoading] = useState(true);
   const [gyms, setGyms] = useState([]);
@@ -260,7 +262,20 @@ export default function GymStats() {
                     );
                   })
                   .map((gym) => (
-                    <tr key={gym.gym_id}>
+                    <tr
+                      key={gym.gym_id}
+                      onClick={() => router.push(`/portal/admin/gymdetails?id=${gym.gym_id}`)}
+                      style={{
+                        cursor: 'pointer',
+                        transition: 'background-color 0.2s ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.backgroundColor = '#1a1f1f';
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.backgroundColor = 'transparent';
+                      }}
+                    >
                       <td>
                         <div className="user-name">{gym.gym_name || "-"}</div>
                       </td>
