@@ -1,0 +1,560 @@
+"use client";
+import { useState, useEffect, useCallback } from "react";
+import { useSearchParams } from "next/navigation";
+import axiosInstance from "@/lib/axios";
+import {
+  FaSearch,
+  FaSortUp,
+  FaSortDown,
+  FaChevronLeft,
+  FaChevronRight,
+} from "react-icons/fa";
+
+export default function Users() {
+  const searchParams = useSearchParams();
+  const gymFromUrl = searchParams.get("gym") || "";
+
+  // State variables
+  const [loading, setLoading] = useState(true);
+  const [users, setUsers] = useState([]);
+  const [searchTerm, setSearchTerm] = useState(gymFromUrl);
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(gymFromUrl);
+  const [planFilter, setPlanFilter] = useState("all");
+  const [sortOrder, setSortOrder] = useState("desc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [totalUsers, setTotalUsers] = useState(0);
+  const [availablePlans, setAvailablePlans] = useState([]);
+  const [exportLoading, setExportLoading] = useState(false);
+  const [showExportConfirm, setShowExportConfirm] = useState(false);
+
+  // Debounce search term
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchTerm(searchTerm);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  // Add spinner animation
+  useEffect(() => {
+    const style = document.createElement("style");
+    style.textContent = `
+      @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+      }
+    `;
+    document.head.appendChild(style);
+    return () => document.head.removeChild(style);
+  }, []);
+
+  // Fetch plans for filter
+  useEffect(() => {
+    fetchAvailablePlans();
+  }, []);
+
+  const fetchAvailablePlans = async () => {
+    try {
+      const response = await axiosInstance.get("/admin/users/plans");
+      if (response.data.success) {
+        setAvailablePlans(response.data.data);
+      }
+    } catch (error) {
+      console.error("[USERS-PAGE] Error fetching plans:", error);
+    }
+  };
+
+  const fetchUsers = useCallback(async () => {
+    try {
+      setLoading(true);
+
+      const params = {
+        page: currentPage,
+        limit: itemsPerPage,
+        sort_order: sortOrder,
+      };
+
+      if (debouncedSearchTerm) {
+        params.search = debouncedSearchTerm;
+      }
+
+      if (planFilter && planFilter !== "all") {
+        params.plan = planFilter;
+      }
+
+      const response = await axiosInstance.get("/admin/users", { params });
+
+      if (response.data.success) {
+        setUsers(response.data.data.users);
+        setTotalUsers(response.data.data.total);
+      }
+    } catch (error) {
+      console.error("[USERS-PAGE] Error fetching users:", error);
+      setUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, itemsPerPage, planFilter, debouncedSearchTerm, sortOrder]);
+
+  // Fetch users when filters change
+  useEffect(() => {
+    fetchUsers();
+  }, [fetchUsers]);
+
+  const handleFilterChange = (filterType, value) => {
+    setCurrentPage(1);
+    if (filterType === "search") setSearchTerm(value);
+    if (filterType === "plan") setPlanFilter(value);
+  };
+
+  const formatDate = (dateString) => {
+    if (!dateString) return "-";
+    return new Date(dateString).toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    });
+  };
+
+  const handleExportClick = () => {
+    setShowExportConfirm(true);
+  };
+
+  const handleExportUsers = async () => {
+    try {
+      setShowExportConfirm(false);
+      setExportLoading(true);
+
+      const response = await axiosInstance.get("/admin/users/export/all");
+
+      if (response.data.success) {
+        // Dynamically import xlsx library
+        const XLSX = await import("xlsx");
+
+        // Create workbook
+        const workbook = XLSX.utils.book_new();
+
+        // Prepare data for export
+        const headers = ["Name", "Mobile", "Gym Name", "Plan", "Joined Date"];
+        const rows = response.data.data.map((user) => [
+          user.name || "-",
+          user.contact || "-",
+          user.gym_name || "-",
+          user.plan_name || "No",
+          user.created_at
+            ? new Date(user.created_at).toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+              })
+            : "-",
+        ]);
+        const sheetData = [headers, ...rows];
+        const worksheet = XLSX.utils.aoa_to_sheet(sheetData);
+        XLSX.utils.book_append_sheet(workbook, worksheet, "Users");
+
+        // Generate Excel file
+        const excelBuffer = XLSX.write(workbook, {
+          bookType: "xlsx",
+          type: "array",
+        });
+        const blob = new Blob([excelBuffer], {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        });
+
+        // Download file
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.setAttribute("href", url);
+        link.setAttribute("download", "users_all_time.xlsx");
+        link.style.visibility = "hidden";
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } else {
+        throw new Error(response.data.message || "Failed to export users");
+      }
+    } catch (error) {
+      console.error("[USERS-PAGE] Export error:", error);
+      alert("Failed to export users data. Please try again.");
+    } finally {
+      setExportLoading(false);
+    }
+  };
+
+  const totalPages = Math.ceil(totalUsers / itemsPerPage);
+
+  const getPaginationNumbers = () => {
+    const pages = [];
+    const maxVisible = 5;
+
+    if (totalPages <= maxVisible) {
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      if (currentPage <= 3) {
+        for (let i = 1; i <= 4; i++) {
+          pages.push(i);
+        }
+        pages.push("...");
+        pages.push(totalPages);
+      } else if (currentPage >= totalPages - 2) {
+        pages.push(1);
+        pages.push("...");
+        for (let i = totalPages - 3; i <= totalPages; i++) {
+          pages.push(i);
+        }
+      } else {
+        pages.push(1);
+        pages.push("...");
+        for (let i = currentPage - 1; i <= currentPage + 1; i++) {
+          pages.push(i);
+        }
+        pages.push("...");
+        pages.push(totalPages);
+      }
+    }
+
+    return pages;
+  };
+
+  if (loading && users.length === 0) {
+    return (
+      <div className="users-container">
+        <div className="users-header">
+          <h2 className="users-title">
+            <span style={{ color: "#FF5757" }}>Fitt</span>bot Users
+          </h2>
+        </div>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            minHeight: "300px",
+            padding: "40px",
+          }}
+        >
+          <div style={{ textAlign: "center" }}>
+            <div
+              style={{
+                width: "50px",
+                height: "50px",
+                border: "4px solid #3a3a3a",
+                borderTop: "4px solid #FF5757",
+                borderRadius: "50%",
+                animation: "spin 1s linear infinite",
+                margin: "0 auto 1rem",
+              }}
+            />
+            <p style={{ fontSize: "14px", color: "#ccc" }}>Loading users...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="users-container">
+      {/* Export Confirmation Modal */}
+      {showExportConfirm && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0, 0, 0, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              background: "#1e1e1e",
+              border: "1px solid #333",
+              borderRadius: "8px",
+              padding: "2rem",
+              minWidth: "400px",
+              maxWidth: "500px",
+            }}
+          >
+            <h3
+              style={{
+                color: "white",
+                marginBottom: "1rem",
+                fontSize: "18px",
+                fontWeight: "600",
+              }}
+            >
+              Export Users Data
+            </h3>
+            <p
+              style={{
+                color: "#ccc",
+                fontSize: "14px",
+                marginBottom: "2rem",
+                lineHeight: "1.5",
+              }}
+            >
+              Do you want to export all users data? This will download an Excel
+              file containing all user records.
+            </p>
+
+            <div
+              style={{
+                display: "flex",
+                gap: "1rem",
+                justifyContent: "flex-end",
+              }}
+            >
+              <button
+                onClick={() => setShowExportConfirm(false)}
+                style={{
+                  background: "transparent",
+                  border: "1px solid #444",
+                  color: "white",
+                  padding: "8px 20px",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: "500",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleExportUsers}
+                style={{
+                  background: "#FF5757",
+                  border: "none",
+                  color: "white",
+                  padding: "8px 20px",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: "600",
+                }}
+              >
+                Export
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="users-header">
+        <h2 className="users-title">
+          <span style={{ color: "#FF5757" }}>Fitt</span>bot Users
+          {gymFromUrl && (
+            <span
+              style={{ fontSize: "14px", color: "#666", marginLeft: "10px" }}
+            >
+              - {gymFromUrl}
+            </span>
+          )}
+        </h2>
+        <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
+          <button
+            onClick={handleExportClick}
+            disabled={exportLoading}
+            style={{
+              background: exportLoading ? "#666" : "#FF5757",
+              border: "none",
+              color: "white",
+              padding: "8px 16px",
+              borderRadius: "6px",
+              cursor: exportLoading ? "not-allowed" : "pointer",
+              fontSize: "13px",
+              fontWeight: "600",
+              display: "flex",
+              alignItems: "center",
+              gap: "0.5rem",
+            }}
+          >
+            {exportLoading ? (
+              <>
+                <div
+                  style={{
+                    width: "14px",
+                    height: "14px",
+                    border: "2px solid white",
+                    borderTop: "2px solid transparent",
+                    borderRadius: "50%",
+                    animation: "spin 1s linear infinite",
+                  }}
+                />
+                Exporting...
+              </>
+            ) : (
+              <>
+                <span style={{ fontSize: "16px" }}>📥</span>
+                Export
+              </>
+            )}
+          </button>
+          <div className="users-count">Total: {totalUsers} users</div>
+        </div>
+      </div>
+
+      {/* Filters Section */}
+      <div className="filters-section">
+        <div className="row pb-0">
+          <div className="col-lg-3 col-md-6 col-sm-12">
+            <div className="search-box">
+              <FaSearch className="search-icon" />
+              <input
+                type="text"
+                className="search-input"
+                placeholder="Search by name, mobile, gym..."
+                value={searchTerm}
+                onChange={(e) => handleFilterChange("search", e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="col-lg-2 col-md-6 col-sm-12">
+            <select
+              className="filter-select"
+              value={planFilter}
+              onChange={(e) => handleFilterChange("plan", e.target.value)}
+            >
+              <option value="all">All Plans</option>
+              {availablePlans.map((plan) => (
+                <option key={plan.id} value={plan.plan_name}>
+                  {plan.plan_name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="col-lg-2 col-md-6 col-sm-12">
+            <button
+              className="sort-btn"
+              onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
+            >
+              {sortOrder === "asc" ? <FaSortUp /> : <FaSortDown />}
+              Sort Date
+            </button>
+          </div>
+
+          <div className="col-lg-2 col-md-6 col-sm-12">
+            <select
+              className="filter-select"
+              value={itemsPerPage}
+              onChange={(e) => {
+                setItemsPerPage(Number(e.target.value));
+                setCurrentPage(1);
+              }}
+            >
+              <option value={5}>5 per page</option>
+              <option value={10}>10 per page</option>
+              <option value={20}>20 per page</option>
+              <option value={50}>50 per page</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      {/* Table Section */}
+      <div className="table-container">
+        <div className="table-responsive">
+          <table className="users-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Mobile</th>
+                <th>Gym Name</th>
+                <th>Plan</th>
+                <th>Joined Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              {users.length > 0 ? (
+                users.map((user) => (
+                  <tr key={user.client_id}>
+                    <td>
+                      <div className="user-name">{user.name || "-"}</div>
+                    </td>
+                    <td>{user.contact || "-"}</td>
+                    <td>{user.gym_name || "-"}</td>
+                    <td>
+                      <span
+                        className="plan-badge"
+                        style={{
+                          color: user.plan_name ? "#FFFFFF" : "red",
+                          backgroundColor: user.plan_name
+                            ? "rgba(79, 140, 79, 0.1)"
+                            : "rgba(255, 0, 0, 0.1)",
+                          borderColor: user.plan_name ? "green" : "red",
+                        }}
+                      >
+                        {user.plan_name || "No"}
+                      </span>
+                    </td>
+                    <td>{formatDate(user.created_at)}</td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan="5" className="no-data">
+                    No users found matching your criteria
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="pagination-container">
+          <div className="pagination-info">
+            Showing {(currentPage - 1) * itemsPerPage + 1} to{" "}
+            {Math.min(currentPage * itemsPerPage, totalUsers)} of {totalUsers}{" "}
+            entries
+          </div>
+
+          <div className="pagination">
+            <button
+              className="pagination-btn"
+              onClick={() => setCurrentPage(currentPage - 1)}
+              disabled={currentPage === 1}
+            >
+              <FaChevronLeft />
+            </button>
+
+            {getPaginationNumbers().map((page, index) => (
+              <button
+                key={index}
+                className={`pagination-btn ${
+                  page === currentPage ? "active" : ""
+                } ${page === "..." ? "dots" : ""}`}
+                onClick={() => typeof page === "number" && setCurrentPage(page)}
+                disabled={page === "..."}
+              >
+                {page}
+              </button>
+            ))}
+
+            <button
+              className="pagination-btn"
+              onClick={() => setCurrentPage(currentPage + 1)}
+              disabled={currentPage === totalPages}
+            >
+              <FaChevronRight />
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
