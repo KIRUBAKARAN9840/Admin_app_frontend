@@ -1,8 +1,9 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { FaArrowLeft } from "react-icons/fa";
+import { FaArrowLeft, FaTimes } from "react-icons/fa";
 import axiosInstance from "@/lib/axios";
+import { Modal } from "react-bootstrap";
 
 const GymDetails = () => {
   const router = useRouter();
@@ -11,7 +12,25 @@ const GymDetails = () => {
 
   const [loading, setLoading] = useState(true);
   const [sessionPlans, setSessionPlans] = useState([]);
+  const [membershipPlans, setMembershipPlans] = useState([]);
   const [gymName, setGymName] = useState("");
+  const [selectedPlan, setSelectedPlan] = useState(null);
+
+  // Divide membership plans into personal training and normal membership
+  const personalTrainingPlans = membershipPlans.filter(plan => plan.personal_training);
+  const normalMembershipPlans = membershipPlans.filter(plan => !plan.personal_training);
+
+  // Group plans by plan_for field within each category
+  const groupPlansBy = (plans) => {
+    return plans.reduce((groups, plan) => {
+      const groupKey = plan.plan_for || 'Other';
+      if (!groups[groupKey]) {
+        groups[groupKey] = [];
+      }
+      groups[groupKey].push(plan);
+      return groups;
+    }, {});
+  };
 
   // Add spinner animation
   useEffect(() => {
@@ -38,6 +57,7 @@ const GymDetails = () => {
         const response = await axiosInstance.get(`/admin/gym-stats/${gymId}/session-plans`);
         if (response.data.success) {
           setSessionPlans(response.data.data.session_plans);
+          setMembershipPlans(response.data.data.membership_plans || []);
           setGymName(response.data.data.gym_name);
         }
       } catch (error) {
@@ -106,18 +126,19 @@ const GymDetails = () => {
             <FaArrowLeft style={{ color: "#FF5757" }} />
           </button>
           <h2 className="users-title">
-            {gymName ? `${gymName} - ` : ""}<span style={{ color: "#FF5757" }}>Session Plans</span>
+            {gymName ? `${gymName} - ` : ""}<span style={{ color: "#FF5757" }}>Plans</span>
           </h2>
         </div>
       </div>
 
       {/* Session Plans Content */}
-      <div className="table-container">
+      <div className="table-container mb-4">
         <div
           className="card"
-          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "400px" }}
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "200px" }}
         >
           <div className="card-body">
+            <h5 style={{ color: "#FF5757", marginBottom: "20px" }}>Session Plans</h5>
             {!loading && sessionPlans.length > 0 ? (
               <div className="row">
                 {sessionPlans.map((plan, index) => (
@@ -181,7 +202,7 @@ const GymDetails = () => {
                                 style={{
                                   fontSize: "20px",
                                   fontWeight: "bold",
-                                  color: "#22c55e",
+                                  color: "white",
                                 }}
                               >
                                 ₹{plan.final_price}
@@ -215,7 +236,7 @@ const GymDetails = () => {
                               style={{
                                 fontSize: "20px",
                                 fontWeight: "bold",
-                                color: "#22c55e",
+                                color: "white",
                               }}
                             >
                               ₹{plan.base_price}
@@ -266,20 +287,11 @@ const GymDetails = () => {
               <div
                 style={{
                   textAlign: "center",
-                  padding: "60px 20px",
+                  padding: "40px 20px",
                   color: "#999",
                 }}
               >
-                <div
-                  style={{
-                    fontSize: "48px",
-                    marginBottom: "15px",
-                    opacity: 0.5,
-                  }}
-                >
-                  📋
-                </div>
-                <p style={{ margin: 0, fontSize: "16px" }}>
+                <p style={{ margin: 0, fontSize: "14px" }}>
                   No session plans configured for this gym.
                 </p>
               </div>
@@ -287,6 +299,349 @@ const GymDetails = () => {
           </div>
         </div>
       </div>
+
+      {/* Membership Plans Content */}
+      <div className="table-container">
+        <div
+          className="card"
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "200px" }}
+        >
+          <div className="card-body">
+            <h5 style={{ color: "#FF5757", marginBottom: "20px" }}>Membership Plans</h5>
+
+            {!loading && (personalTrainingPlans.length > 0 || normalMembershipPlans.length > 0) ? (
+              <>
+                {/* Personal Training Plans */}
+                {personalTrainingPlans.length > 0 && (
+                  <>
+                    <h5 style={{ color: "#FF5757", marginBottom: "15px" }}>
+                      Personal Training
+                    </h5>
+                    {Object.entries(groupPlansBy(personalTrainingPlans)).map(([groupKey, plans], groupIndex) => (
+                      <div key={groupKey} style={groupIndex > 0 ? { marginTop: "20px" } : {}}>
+                        <h6 style={{ color: "#ccc", marginBottom: "10px", fontSize: "14px" }}>
+                          {groupKey}
+                        </h6>
+                        <div className="row mb-4">
+                          {plans.map((plan, index) => (
+                            <div key={plan.id || index} className="col-lg-4 col-md-6 mb-4">
+                              <div
+                                onClick={() => setSelectedPlan(plan)}
+                                style={{
+                                  padding: "20px",
+                                  backgroundColor: "#121717",
+                                  border: "1px solid #333",
+                                  borderRadius: "8px",
+                                  height: "100%",
+                                  cursor: "pointer",
+                                  transition: "background-color 0.2s ease",
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.backgroundColor = "#1a1f1f";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.backgroundColor = "#121717";
+                                }}
+                              >
+                                <div style={{ marginBottom: "15px" }}>
+                                  <h5 style={{ color: "#FF5757", margin: 0, marginBottom: "10px" }}>
+                                    {plan.plan_name}
+                                  </h5>
+                                  {plan.description && (
+                                    <p
+                                      style={{
+                                        fontSize: "13px",
+                                        color: "#999",
+                                        margin: 0,
+                                        marginBottom: "10px",
+                                      }}
+                                    >
+                                      {plan.description}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div style={{ marginBottom: "15px" }}>
+                                  <div
+                                    style={{
+                                      fontSize: "13px",
+                                      color: "#cccccc",
+                                      marginBottom: "5px",
+                                    }}
+                                  >
+                                    ⏱️ Duration: {plan.duration} {plan.duration === 1 ? 'month' : 'months'}
+                                  </div>
+                                  {plan.bonus && (
+                                    <div
+                                      style={{
+                                        fontSize: "13px",
+                                        color: "#cccccc",
+                                        marginBottom: "5px",
+                                      }}
+                                    >
+                                      🎁 Bonus: {plan.bonus} {plan.bonus_type || 'days'}
+                                    </div>
+                                  )}
+                                  {plan.pause && (
+                                    <div
+                                      style={{
+                                        fontSize: "13px",
+                                        color: "#cccccc",
+                                        marginBottom: "5px",
+                                      }}
+                                    >
+                                      ⏸️ Pause: {plan.pause} days
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "flex-start",
+                                    marginBottom: "10px",
+                                    paddingTop: "10px",
+                                    borderTop: "1px solid #333",
+                                  }}
+                                >
+                                  <div>
+                                    <div
+                                      style={{
+                                        fontSize: "20px",
+                                        fontWeight: "bold",
+                                        color: "white",
+                                      }}
+                                    >
+                                      ₹{plan.amount}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+
+                {/* Normal Membership Plans */}
+                {normalMembershipPlans.length > 0 && (
+                  <>
+                    <div style={{
+                      borderTop: "1px solid #333",
+                      margin: personalTrainingPlans.length > 0 ? "30px 0 20px 0" : "0"
+                    }}></div>
+                    <h5 style={{ color: "#FF5757", marginBottom: "15px" }}>
+                      Normal Membership
+                    </h5>
+                    {Object.entries(groupPlansBy(normalMembershipPlans)).map(([groupKey, plans], groupIndex) => (
+                      <div key={groupKey} style={groupIndex > 0 ? { marginTop: "20px" } : {}}>
+                        <h6 style={{ color: "#ccc", marginBottom: "10px", fontSize: "14px" }}>
+                          {groupKey}
+                        </h6>
+                        <div className="row mb-4">
+                          {plans.map((plan, index) => (
+                            <div key={plan.id || index} className="col-lg-4 col-md-6 mb-4">
+                              <div
+                                onClick={() => setSelectedPlan(plan)}
+                                style={{
+                                  padding: "20px",
+                                  backgroundColor: "#121717",
+                                  border: "1px solid #333",
+                                  borderRadius: "8px",
+                                  height: "100%",
+                                  cursor: "pointer",
+                                  transition: "background-color 0.2s ease",
+                                }}
+                                onMouseEnter={(e) => {
+                                  e.currentTarget.style.backgroundColor = "#1a1f1f";
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.backgroundColor = "#121717";
+                                }}
+                              >
+                                <div style={{ marginBottom: "15px" }}>
+                                  <h5 style={{ color: "#FF5757", margin: 0, marginBottom: "10px" }}>
+                                    {plan.plan_name}
+                                  </h5>
+                                  {plan.description && (
+                                    <p
+                                      style={{
+                                        fontSize: "13px",
+                                        color: "#999",
+                                        margin: 0,
+                                        marginBottom: "10px",
+                                      }}
+                                    >
+                                      {plan.description}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div style={{ marginBottom: "15px" }}>
+                                  <div
+                                    style={{
+                                      fontSize: "13px",
+                                      color: "#cccccc",
+                                      marginBottom: "5px",
+                                    }}
+                                  >
+                                    ⏱️ Duration: {plan.duration} {plan.duration === 1 ? 'month' : 'months'}
+                                  </div>
+                                  {plan.bonus && (
+                                    <div
+                                      style={{
+                                        fontSize: "13px",
+                                        color: "#cccccc",
+                                        marginBottom: "5px",
+                                      }}
+                                    >
+                                      🎁 Bonus: {plan.bonus} {plan.bonus_type || 'days'}
+                                    </div>
+                                  )}
+                                  {plan.pause && (
+                                    <div
+                                      style={{
+                                        fontSize: "13px",
+                                        color: "#cccccc",
+                                        marginBottom: "5px",
+                                      }}
+                                    >
+                                      ⏸️ Pause: {plan.pause} days
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    justifyContent: "space-between",
+                                    alignItems: "flex-start",
+                                    marginBottom: "10px",
+                                    paddingTop: "10px",
+                                    borderTop: "1px solid #333",
+                                  }}
+                                >
+                                  <div>
+                                    <div
+                                      style={{
+                                        fontSize: "20px",
+                                        fontWeight: "bold",
+                                        color: "white",
+                                      }}
+                                    >
+                                      ₹{plan.amount}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </>
+                )}
+              </>
+            ) : !loading && (
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "40px 20px",
+                  color: "#999",
+                }}
+              >
+                <p style={{ margin: 0, fontSize: "14px" }}>
+                  No membership plans configured for this gym.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Services Modal */}
+      <Modal
+        show={selectedPlan !== null}
+        onHide={() => setSelectedPlan(null)}
+        centered
+        style={{ color: "white" }}
+      >
+        <Modal.Header
+          closeButton
+          closeLabel="Close"
+          style={{
+            backgroundColor: "#1a1f1f",
+            borderBottom: "1px solid #333",
+          }}
+        >
+          <Modal.Title style={{ color: "#FF5757" }}>
+            {selectedPlan?.plan_name}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body
+          style={{
+            backgroundColor: "#121717",
+            maxHeight: "60vh",
+            overflowY: "auto",
+          }}
+        >
+          {selectedPlan?.description && (
+            <p
+              style={{
+                fontSize: "14px",
+                color: "#ccc",
+                marginBottom: "15px",
+              }}
+            >
+              {selectedPlan.description}
+            </p>
+          )}
+          {selectedPlan?.services && Array.isArray(selectedPlan.services) && selectedPlan.services.length > 0 ? (
+            <>
+              <h6 style={{ color: "#FF5757", marginBottom: "10px" }}>Services:</h6>
+              <ul style={{ color: "#ccc", paddingLeft: "20px" }}>
+                {selectedPlan.services.map((service, idx) => (
+                  <li key={idx} style={{ marginBottom: "5px" }}>
+                    {service}
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <p style={{ color: "#999", fontStyle: "italic" }}>No services listed for this plan.</p>
+          )}
+        </Modal.Body>
+        <Modal.Footer
+          style={{
+            backgroundColor: "#1a1f1f",
+            borderTop: "1px solid #333",
+          }}
+        >
+          <button
+            onClick={() => setSelectedPlan(null)}
+            style={{
+              backgroundColor: "#FF5757",
+              color: "white",
+              border: "none",
+              padding: "8px 16px",
+              borderRadius: "4px",
+              cursor: "pointer",
+              fontSize: "14px",
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.backgroundColor = "#e64848";
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.backgroundColor = "#FF5757";
+            }}
+          >
+            Close
+          </button>
+        </Modal.Footer>
+      </Modal>
     </div>
   );
 };
