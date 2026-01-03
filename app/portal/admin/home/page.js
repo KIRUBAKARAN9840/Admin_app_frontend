@@ -273,20 +273,6 @@ export default function Home() {
               </div>
             </div>
           </div>
-
-          {/* Daily Pass Enabled Gyms Card */}
-          <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
-              <div className="card-header-custom extra-space">
-                <h6 className="card-title">Daily Pass Enabled Gyms</h6>
-              </div>
-              <div className="card-body-custom">
-                <div className="metric-number">
-                  {dashboardData.business.dailyPassGyms}
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -378,7 +364,7 @@ export default function Home() {
             <div
               className="dashboard-card"
               style={{ cursor: "pointer" }}
-              onClick={() => (window.location.href = "/portal/admin/stats")}
+              onClick={() => (window.location.href = "/portal/admin/gymplans?type=session")}
             >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">Session Plans</h6>
@@ -397,7 +383,7 @@ export default function Home() {
             <div
               className="dashboard-card"
               style={{ cursor: "pointer" }}
-              onClick={() => (window.location.href = "/portal/admin/stats")}
+              onClick={() => (window.location.href = "/portal/admin/gymplans?type=membership")}
             >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">Membership Plans</h6>
@@ -416,7 +402,7 @@ export default function Home() {
             <div
               className="dashboard-card"
               style={{ cursor: "pointer" }}
-              onClick={() => (window.location.href = "/portal/admin/stats")}
+              onClick={() => (window.location.href = "/portal/admin/gymplans?type=dailyPass")}
             >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">Daily Pass</h6>
