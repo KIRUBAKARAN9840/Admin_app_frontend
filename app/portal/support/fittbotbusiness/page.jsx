@@ -92,6 +92,7 @@ export default function GymStats() {
     });
   };
 
+
   const totalPages = Math.ceil(totalGyms / itemsPerPage);
 
   const getPaginationNumbers = () => {

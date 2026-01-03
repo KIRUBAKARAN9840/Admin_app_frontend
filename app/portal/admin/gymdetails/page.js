@@ -14,8 +14,10 @@ const GymDetails = () => {
   const [sessionPlans, setSessionPlans] = useState([]);
   const [membershipPlans, setMembershipPlans] = useState([]);
   const [dailyPass, setDailyPass] = useState(null);
+  const [studioPictures, setStudioPictures] = useState([]);
   const [gymName, setGymName] = useState("");
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   // Divide membership plans into personal training and normal membership
   const personalTrainingPlans = membershipPlans.filter(plan => plan.personal_training);
@@ -60,6 +62,7 @@ const GymDetails = () => {
           setSessionPlans(response.data.data.session_plans);
           setMembershipPlans(response.data.data.membership_plans || []);
           setDailyPass(response.data.data.daily_pass);
+          setStudioPictures(response.data.data.studio_pictures || []);
           setGymName(response.data.data.gym_name);
         }
       } catch (error) {
@@ -695,6 +698,210 @@ const GymDetails = () => {
               >
                 <p style={{ margin: 0, fontSize: "14px" }}>
                   No daily pass pricing configured for this gym.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Gym Studio Pictures */}
+      <div className="table-container">
+        <div
+          className="card"
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "120px" }}
+        >
+          <div className="card-body">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
+              <h5 style={{ color: "#FF5757", margin: 0 }}>Gym Studio Pictures</h5>
+              {!loading && studioPictures.length > 0 && (
+                <span
+                  style={{
+                    backgroundColor: String(studioPictures[0]?.photo_id).startsWith("onboarding_") ? "rgba(255, 87, 87, 0.9)" : "rgba(34, 197, 94, 0.9)",
+                    color: "white",
+                    padding: "4px 12px",
+                    borderRadius: "4px",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.5px",
+                  }}
+                >
+                  {String(studioPictures[0]?.photo_id).startsWith("onboarding_") ? "Onboarding" : "Studio"}
+                </span>
+              )}
+            </div>
+            {!loading && studioPictures.length > 0 ? (
+              <div
+                style={{
+                  position: "relative",
+                  width: "100%",
+                  maxWidth: "800px",
+                  margin: "0 auto",
+                }}
+              >
+                {/* Main Image Display */}
+                <div
+                  style={{
+                    position: "relative",
+                    borderRadius: "8px",
+                    overflow: "hidden",
+                    border: "1px solid #333",
+                    backgroundColor: "#121717",
+                  }}
+                >
+                  <img
+                    src={studioPictures[currentImageIndex].image_url}
+                    alt={`Studio ${studioPictures[currentImageIndex].type}`}
+                    style={{
+                      width: "100%",
+                      height: "400px",
+                      objectFit: "cover",
+                      display: "block",
+                    }}
+                    onError={(e) => {
+                      e.target.style.display = "none";
+                    }}
+                  />
+
+                  {/* Navigation Arrows */}
+                  {studioPictures.length > 1 && (
+                    <>
+                      <button
+                        onClick={() => setCurrentImageIndex((prev) => (prev === 0 ? studioPictures.length - 1 : prev - 1))}
+                        style={{
+                          position: "absolute",
+                          left: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          backgroundColor: "rgba(0, 0, 0, 0.7)",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "50%",
+                          width: "40px",
+                          height: "40px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          fontSize: "18px",
+                          transition: "background-color 0.2s",
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(0, 0, 0, 0.9)"}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "rgba(0, 0, 0, 0.7)"}
+                      >
+                        &#8249;
+                      </button>
+                      <button
+                        onClick={() => setCurrentImageIndex((prev) => (prev === studioPictures.length - 1 ? 0 : prev + 1))}
+                        style={{
+                          position: "absolute",
+                          right: "10px",
+                          top: "50%",
+                          transform: "translateY(-50%)",
+                          backgroundColor: "rgba(0, 0, 0, 0.7)",
+                          color: "white",
+                          border: "none",
+                          borderRadius: "50%",
+                          width: "40px",
+                          height: "40px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          cursor: "pointer",
+                          fontSize: "18px",
+                          transition: "background-color 0.2s",
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(0, 0, 0, 0.9)"}
+                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "rgba(0, 0, 0, 0.7)"}
+                      >
+                        &#8250;
+                      </button>
+                    </>
+                  )}
+
+                  {/* Image Counter */}
+                  {studioPictures.length > 1 && (
+                    <div
+                      style={{
+                        position: "absolute",
+                        bottom: "10px",
+                        left: "50%",
+                        transform: "translateX(-50%)",
+                        backgroundColor: "rgba(0, 0, 0, 0.7)",
+                        color: "white",
+                        padding: "4px 12px",
+                        borderRadius: "12px",
+                        fontSize: "12px",
+                        fontWeight: "600",
+                      }}
+                    >
+                      {currentImageIndex + 1} / {studioPictures.length}
+                    </div>
+                  )}
+                </div>
+
+                {/* Thumbnail Navigation */}
+                {studioPictures.length > 1 && (
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "center",
+                      gap: "8px",
+                      marginTop: "12px",
+                      flexWrap: "wrap",
+                    }}
+                  >
+                    {studioPictures.map((pic, index) => (
+                      <button
+                        key={pic.photo_id}
+                        onClick={() => setCurrentImageIndex(index)}
+                        style={{
+                          width: "60px",
+                          height: "60px",
+                          borderRadius: "6px",
+                          overflow: "hidden",
+                          border: index === currentImageIndex ? "2px solid #FF5757" : "2px solid #333",
+                          backgroundColor: "#121717",
+                          cursor: "pointer",
+                          padding: 0,
+                          transition: "border-color 0.2s",
+                        }}
+                        onMouseEnter={(e) => {
+                          if (index !== currentImageIndex) {
+                            e.currentTarget.style.borderColor = "#555";
+                          }
+                        }}
+                        onMouseLeave={(e) => {
+                          if (index !== currentImageIndex) {
+                            e.currentTarget.style.borderColor = "#333";
+                          }
+                        }}
+                      >
+                        <img
+                          src={pic.image_url}
+                          alt={`Thumbnail ${index + 1}`}
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            objectFit: "cover",
+                          }}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : !loading && (
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "20px",
+                  color: "#999",
+                }}
+              >
+                <p style={{ margin: 0, fontSize: "14px" }}>
+                  No studio pictures available for this gym.
                 </p>
               </div>
             )}
