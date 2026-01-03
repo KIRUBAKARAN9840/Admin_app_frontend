@@ -31,6 +31,9 @@ export default function AllGyms() {
       bdeName: "Priya Sharma",
       status: "converted",
       createdDate: "2024-01-15",
+      hasSessionPlans: true,
+      hasMembershipPlans: true,
+      hasDailyPass: true,
     },
     {
       id: 2,
@@ -44,6 +47,9 @@ export default function AllGyms() {
       bdeName: "Sneha Reddy",
       status: "followup",
       createdDate: "2024-02-20",
+      hasSessionPlans: true,
+      hasMembershipPlans: false,
+      hasDailyPass: false,
     },
     {
       id: 3,
@@ -57,6 +63,9 @@ export default function AllGyms() {
       bdeName: null,
       status: null,
       createdDate: "2024-01-10",
+      hasSessionPlans: false,
+      hasMembershipPlans: true,
+      hasDailyPass: true,
     },
     {
       id: 4,
@@ -70,6 +79,9 @@ export default function AllGyms() {
       bdeName: "Kavya Nair",
       status: "pending",
       createdDate: "2024-03-05",
+      hasSessionPlans: false,
+      hasMembershipPlans: false,
+      hasDailyPass: true,
     },
     {
       id: 5,
@@ -83,6 +95,9 @@ export default function AllGyms() {
       bdeName: "Meera Joshi",
       status: "rejected",
       createdDate: "2024-02-12",
+      hasSessionPlans: true,
+      hasMembershipPlans: true,
+      hasDailyPass: false,
     },
     {
       id: 6,
@@ -96,6 +111,9 @@ export default function AllGyms() {
       bdeName: null,
       status: null,
       createdDate: "2024-01-25",
+      hasSessionPlans: true,
+      hasMembershipPlans: false,
+      hasDailyPass: false,
     },
     {
       id: 7,
@@ -109,6 +127,9 @@ export default function AllGyms() {
       bdeName: "Arjun Rao",
       status: "converted",
       createdDate: "2024-03-12",
+      hasSessionPlans: true,
+      hasMembershipPlans: true,
+      hasDailyPass: true,
     },
     {
       id: 8,
@@ -122,6 +143,9 @@ export default function AllGyms() {
       bdeName: "Divya Iyer",
       status: "followup",
       createdDate: "2024-02-28",
+      hasSessionPlans: false,
+      hasMembershipPlans: true,
+      hasDailyPass: false,
     },
     {
       id: 9,
@@ -135,6 +159,9 @@ export default function AllGyms() {
       bdeName: null,
       status: null,
       createdDate: "2024-01-08",
+      hasSessionPlans: false,
+      hasMembershipPlans: false,
+      hasDailyPass: true,
     },
     {
       id: 10,
@@ -148,6 +175,9 @@ export default function AllGyms() {
       bdeName: "Karthik Menon",
       status: "pending",
       createdDate: "2024-03-18",
+      hasSessionPlans: true,
+      hasMembershipPlans: false,
+      hasDailyPass: true,
     },
     {
       id: 11,
@@ -161,6 +191,9 @@ export default function AllGyms() {
       bdeName: "Ananya Das",
       status: "converted",
       createdDate: "2024-02-05",
+      hasSessionPlans: true,
+      hasMembershipPlans: true,
+      hasDailyPass: false,
     },
     {
       id: 12,
@@ -174,6 +207,9 @@ export default function AllGyms() {
       bdeName: null,
       status: null,
       createdDate: "2024-01-30",
+      hasSessionPlans: false,
+      hasMembershipPlans: true,
+      hasDailyPass: true,
     },
     {
       id: 13,
@@ -187,6 +223,9 @@ export default function AllGyms() {
       bdeName: "Suresh Pillai",
       status: "rejected",
       createdDate: "2024-03-08",
+      hasSessionPlans: true,
+      hasMembershipPlans: false,
+      hasDailyPass: false,
     },
     {
       id: 14,
@@ -200,6 +239,9 @@ export default function AllGyms() {
       bdeName: "Pooja Agarwal",
       status: "followup",
       createdDate: "2024-02-15",
+      hasSessionPlans: false,
+      hasMembershipPlans: true,
+      hasDailyPass: true,
     },
     {
       id: 15,
@@ -213,6 +255,9 @@ export default function AllGyms() {
       bdeName: null,
       status: null,
       createdDate: "2024-01-20",
+      hasSessionPlans: false,
+      hasMembershipPlans: false,
+      hasDailyPass: false,
     },
   ]);
 
@@ -223,6 +268,11 @@ export default function AllGyms() {
   const [sortOrder, setSortOrder] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [planTypeFilters, setPlanTypeFilters] = useState({
+    sessionPlans: false,
+    membershipPlans: false,
+    dailyPass: false,
+  });
   const router = useRouter();
   const statuses = ["converted", "rejected", "followup", "pending"];
 
@@ -246,7 +296,16 @@ export default function AllGyms() {
         (statusFilter === "na" && !gym.isAssigned) ||
         (gym.isAssigned && gym.status === statusFilter);
 
-      return matchesSearch && matchesAssignment && matchesStatus;
+      // Plan type filters - ALL selected filters must match
+      const activePlanFilters = Object.entries(planTypeFilters).filter(([_, value]) => value);
+      const matchesPlanTypes = activePlanFilters.length === 0 || activePlanFilters.every(([filterType, _]) => {
+        if (filterType === "sessionPlans") return gym.hasSessionPlans;
+        if (filterType === "membershipPlans") return gym.hasMembershipPlans;
+        if (filterType === "dailyPass") return gym.hasDailyPass;
+        return true;
+      });
+
+      return matchesSearch && matchesAssignment && matchesStatus && matchesPlanTypes;
     });
 
     // Sort by created date
@@ -257,7 +316,7 @@ export default function AllGyms() {
     });
 
     return filtered;
-  }, [allGyms, searchTerm, assignmentFilter, statusFilter, sortOrder]);
+  }, [allGyms, searchTerm, assignmentFilter, statusFilter, sortOrder, planTypeFilters]);
 
   // Pagination
   const totalPages = Math.ceil(filteredAndSortedGyms.length / itemsPerPage);
@@ -273,6 +332,15 @@ export default function AllGyms() {
     if (filterType === "search") setSearchTerm(value);
     if (filterType === "assignment") setAssignmentFilter(value);
     if (filterType === "status") setStatusFilter(value);
+  };
+
+  // Handle plan type filter change
+  const handlePlanTypeFilterChange = (filterType) => {
+    setCurrentPage(1);
+    setPlanTypeFilters((prev) => ({
+      ...prev,
+      [filterType]: !prev[filterType],
+    }));
   };
 
   const formatDate = (dateString) => {
@@ -418,6 +486,135 @@ export default function AllGyms() {
               <option value={10}>10 per page</option>
               <option value={20}>20 per page</option>
             </select>
+          </div>
+        </div>
+
+        {/* Plan Type Filters */}
+        <div className="row" style={{ marginTop: "15px" }}>
+          <div className="col-12">
+            <div
+              style={{
+                display: "flex",
+                gap: "20px",
+                alignItems: "center",
+                flexWrap: "wrap",
+                padding: "10px 15px",
+                backgroundColor: "#252525",
+                borderRadius: "8px",
+                border: "1px solid #444",
+              }}
+            >
+              <span style={{ color: "#999", fontSize: "13px", fontWeight: "500" }}>
+                <FaFilter style={{ marginRight: "8px" }} />
+                Plan Types:
+              </span>
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  backgroundColor: planTypeFilters.sessionPlans ? "#FF5757" : "transparent",
+                  border: planTypeFilters.sessionPlans ? "1px solid #FF5757" : "1px solid #444",
+                  transition: "all 0.2s",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={planTypeFilters.sessionPlans}
+                  onChange={() => handlePlanTypeFilterChange("sessionPlans")}
+                  style={{ display: "none" }}
+                />
+                <span style={{ color: planTypeFilters.sessionPlans ? "white" : "#ccc", fontSize: "13px" }}>
+                  {planTypeFilters.sessionPlans ? "✓ " : ""}Session Plans
+                </span>
+              </label>
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  backgroundColor: planTypeFilters.membershipPlans ? "#FF5757" : "transparent",
+                  border: planTypeFilters.membershipPlans ? "1px solid #FF5757" : "1px solid #444",
+                  transition: "all 0.2s",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={planTypeFilters.membershipPlans}
+                  onChange={() => handlePlanTypeFilterChange("membershipPlans")}
+                  style={{ display: "none" }}
+                />
+                <span style={{ color: planTypeFilters.membershipPlans ? "white" : "#ccc", fontSize: "13px" }}>
+                  {planTypeFilters.membershipPlans ? "✓ " : ""}Membership Plans
+                </span>
+              </label>
+
+              <label
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  backgroundColor: planTypeFilters.dailyPass ? "#FF5757" : "transparent",
+                  border: planTypeFilters.dailyPass ? "1px solid #FF5757" : "1px solid #444",
+                  transition: "all 0.2s",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={planTypeFilters.dailyPass}
+                  onChange={() => handlePlanTypeFilterChange("dailyPass")}
+                  style={{ display: "none" }}
+                />
+                <span style={{ color: planTypeFilters.dailyPass ? "white" : "#ccc", fontSize: "13px" }}>
+                  {planTypeFilters.dailyPass ? "✓ " : ""}Daily Pass Pricing
+                </span>
+              </label>
+
+              {(planTypeFilters.sessionPlans || planTypeFilters.membershipPlans || planTypeFilters.dailyPass) && (
+                <button
+                  onClick={() => {
+                    setCurrentPage(1);
+                    setPlanTypeFilters({
+                      sessionPlans: false,
+                      membershipPlans: false,
+                      dailyPass: false,
+                    });
+                  }}
+                  style={{
+                    marginLeft: "auto",
+                    padding: "4px 12px",
+                    backgroundColor: "transparent",
+                    border: "1px solid #666",
+                    color: "#999",
+                    borderRadius: "4px",
+                    fontSize: "12px",
+                    cursor: "pointer",
+                    transition: "all 0.2s",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = "#333";
+                    e.currentTarget.style.borderColor = "#888";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "transparent";
+                    e.currentTarget.style.borderColor = "#666";
+                  }}
+                >
+                  Clear Filters
+                </button>
+              )}
+            </div>
           </div>
         </div>
       </div>

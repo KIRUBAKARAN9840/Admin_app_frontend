@@ -713,7 +713,7 @@ const GymDetails = () => {
         >
           <div className="card-body">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-              <h5 style={{ color: "#FF5757", margin: 0 }}>Gym Studio Pictures</h5>
+              <h5 style={{ color: "#FF5757", margin: 0 }}>Gym Pictures</h5>
               {!loading && studioPictures.length > 0 && (
                 <span
                   style={{

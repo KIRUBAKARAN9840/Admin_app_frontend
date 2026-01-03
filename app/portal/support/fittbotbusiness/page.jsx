@@ -22,6 +22,11 @@ export default function GymStats() {
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalGyms, setTotalGyms] = useState(0);
   const [registeredUsersFilter, setRegisteredUsersFilter] = useState("");
+  const [planTypeFilters, setPlanTypeFilters] = useState({
+    sessionPlans: false,
+    membershipPlans: false,
+    dailyPass: false,
+  });
 
   // Debounce search term
   useEffect(() => {
@@ -59,6 +64,17 @@ export default function GymStats() {
         params.search = debouncedSearchTerm;
       }
 
+      // Add plan type filters
+      if (planTypeFilters.sessionPlans) {
+        params.has_session_plans = true;
+      }
+      if (planTypeFilters.membershipPlans) {
+        params.has_membership_plans = true;
+      }
+      if (planTypeFilters.dailyPass) {
+        params.has_daily_pass = true;
+      }
+
       const response = await axiosInstance.get("/admin/gym-stats", { params });
 
       if (response.data.success) {
@@ -71,7 +87,7 @@ export default function GymStats() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearchTerm, sortOrder, currentPage, itemsPerPage]);
+  }, [debouncedSearchTerm, sortOrder, currentPage, itemsPerPage, planTypeFilters]);
 
   // Fetch gyms when filters change
   useEffect(() => {
@@ -81,6 +97,14 @@ export default function GymStats() {
   const handleFilterChange = (filterType, value) => {
     setCurrentPage(1);
     if (filterType === "search") setSearchTerm(value);
+  };
+
+  const handlePlanTypeFilterChange = (filterType) => {
+    setPlanTypeFilters((prev) => ({
+      ...prev,
+      [filterType]: !prev[filterType],
+    }));
+    setCurrentPage(1);
   };
 
   const formatDate = (dateString) => {
@@ -235,6 +259,118 @@ export default function GymStats() {
             </select>
           </div>
         </div>
+
+        {/* Plan Type Filter Toggle Buttons */}
+        <div className="row" style={{ marginTop: "10px" }}>
+          <div className="col-12">
+            <div
+              style={{
+                display: "flex",
+                gap: "10px",
+                flexWrap: "wrap",
+              }}
+            >
+              <button
+                onClick={() => handlePlanTypeFilterChange("sessionPlans")}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  backgroundColor: planTypeFilters.sessionPlans
+                    ? "#FF5757"
+                    : "#252525",
+                  border: planTypeFilters.sessionPlans
+                    ? "1px solid #FF5757"
+                    : "1px solid #444",
+                  color: planTypeFilters.sessionPlans ? "white" : "#999",
+                  fontSize: "13px",
+                  cursor: "pointer",
+                  transition: "all 0.2s ease",
+                  fontWeight: "500",
+                }}
+              >
+                {planTypeFilters.sessionPlans ? "✓ " : ""}Session Plans
+              </button>
+
+              <button
+                onClick={() => handlePlanTypeFilterChange("membershipPlans")}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  backgroundColor: planTypeFilters.membershipPlans
+                    ? "#FF5757"
+                    : "#252525",
+                  border: planTypeFilters.membershipPlans
+                    ? "1px solid #FF5757"
+                    : "1px solid #444",
+                  color: planTypeFilters.membershipPlans ? "white" : "#999",
+                  fontSize: "13px",
+                  cursor: "pointer",
+                  transition: "all 0.2s ease",
+                  fontWeight: "500",
+                }}
+              >
+                {planTypeFilters.membershipPlans ? "✓ " : ""}Membership Plans
+              </button>
+
+              <button
+                onClick={() => handlePlanTypeFilterChange("dailyPass")}
+                style={{
+                  padding: "8px 16px",
+                  borderRadius: "6px",
+                  backgroundColor: planTypeFilters.dailyPass
+                    ? "#FF5757"
+                    : "#252525",
+                  border: planTypeFilters.dailyPass
+                    ? "1px solid #FF5757"
+                    : "1px solid #444",
+                  color: planTypeFilters.dailyPass ? "white" : "#999",
+                  fontSize: "13px",
+                  cursor: "pointer",
+                  transition: "all 0.2s ease",
+                  fontWeight: "500",
+                }}
+              >
+                {planTypeFilters.dailyPass ? "✓ " : ""}Daily Pass Pricing
+              </button>
+
+              {(planTypeFilters.sessionPlans ||
+                planTypeFilters.membershipPlans ||
+                planTypeFilters.dailyPass) && (
+                <button
+                  onClick={() => {
+                    setCurrentPage(1);
+                    setPlanTypeFilters({
+                      sessionPlans: false,
+                      membershipPlans: false,
+                      dailyPass: false,
+                    });
+                  }}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: "6px",
+                    backgroundColor: "transparent",
+                    border: "1px solid #666",
+                    color: "#999",
+                    fontSize: "13px",
+                    cursor: "pointer",
+                    transition: "all 0.2s ease",
+                    fontWeight: "500",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.target.style.backgroundColor = "#333";
+                    e.target.style.borderColor = "#888";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.backgroundColor = "transparent";
+                    e.target.style.borderColor = "#666";
+                  }}
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* Table Section */}
@@ -254,15 +390,7 @@ export default function GymStats() {
             </thead>
             <tbody>
               {gyms.length > 0 ? (
-                gyms
-                  .filter((gym) => {
-                    if (!registeredUsersFilter) return true;
-                    return (
-                      (gym.registered_users || 0) >
-                      Number(registeredUsersFilter)
-                    );
-                  })
-                  .map((gym) => (
+                gyms.map((gym) => (
                     <tr
                       key={gym.gym_id}
                       onClick={() => router.push(`/portal/support/gymdetails?id=${gym.gym_id}`)}
