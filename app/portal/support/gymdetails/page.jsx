@@ -13,6 +13,7 @@ const GymDetails = () => {
   const [loading, setLoading] = useState(true);
   const [sessionPlans, setSessionPlans] = useState([]);
   const [membershipPlans, setMembershipPlans] = useState([]);
+  const [dailyPass, setDailyPass] = useState(null);
   const [gymName, setGymName] = useState("");
   const [selectedPlan, setSelectedPlan] = useState(null);
 
@@ -58,6 +59,7 @@ const GymDetails = () => {
         if (response.data.success) {
           setSessionPlans(response.data.data.session_plans);
           setMembershipPlans(response.data.data.membership_plans || []);
+          setDailyPass(response.data.data.daily_pass);
           setGymName(response.data.data.gym_name);
         }
       } catch (error) {
@@ -135,7 +137,7 @@ const GymDetails = () => {
       <div className="table-container mb-4">
         <div
           className="card"
-          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "200px" }}
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "120px" }}
         >
           <div className="card-body">
             <h5 style={{ color: "#FF5757", marginBottom: "20px" }}>Session Plans</h5>
@@ -188,8 +190,7 @@ const GymDetails = () => {
                       <div
                         style={{
                           display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "flex-start",
+                          justifyContent: "flex-start",
                           marginBottom: "10px",
                           paddingTop: "10px",
                           borderTop: "1px solid #333",
@@ -252,18 +253,6 @@ const GymDetails = () => {
                             </div>
                           )}
                         </div>
-                        <div
-                          style={{
-                            fontSize: "11px",
-                            padding: "4px 10px",
-                            borderRadius: "4px",
-                            backgroundColor: plan.is_enabled ? "rgba(34, 197, 94, 0.2)" : "rgba(239, 68, 68, 0.2)",
-                            color: plan.is_enabled ? "#22c55e" : "#ef4444",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {plan.is_enabled ? "✓ Active" : "✗ Inactive"}
-                        </div>
                       </div>
 
                       {plan.trainer_id && (
@@ -287,7 +276,7 @@ const GymDetails = () => {
               <div
                 style={{
                   textAlign: "center",
-                  padding: "40px 20px",
+                  padding: "20px",
                   color: "#999",
                 }}
               >
@@ -304,7 +293,7 @@ const GymDetails = () => {
       <div className="table-container">
         <div
           className="card"
-          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "200px" }}
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "120px" }}
         >
           <div className="card-body">
             <h5 style={{ color: "#FF5757", marginBottom: "20px" }}>Membership Plans</h5>
@@ -347,18 +336,6 @@ const GymDetails = () => {
                                   <h5 style={{ color: "#FF5757", margin: 0, marginBottom: "10px" }}>
                                     {plan.plan_name}
                                   </h5>
-                                  {plan.description && (
-                                    <p
-                                      style={{
-                                        fontSize: "13px",
-                                        color: "#999",
-                                        margin: 0,
-                                        marginBottom: "10px",
-                                      }}
-                                    >
-                                      {plan.description}
-                                    </p>
-                                  )}
                                 </div>
 
                                 <div style={{ marginBottom: "15px" }}>
@@ -406,15 +383,52 @@ const GymDetails = () => {
                                   }}
                                 >
                                   <div>
-                                    <div
-                                      style={{
-                                        fontSize: "20px",
-                                        fontWeight: "bold",
-                                        color: "white",
-                                      }}
-                                    >
-                                      ₹{plan.amount}
-                                    </div>
+                                    {plan.original_amount ? (
+                                      <>
+                                        <div
+                                          style={{
+                                            fontSize: "20px",
+                                            fontWeight: "bold",
+                                            color: "white",
+                                          }}
+                                        >
+                                          ₹{plan.amount}
+                                        </div>
+                                        {plan.original_amount && plan.original_amount !== plan.amount && (
+                                          <>
+                                            <div
+                                              style={{
+                                                fontSize: "13px",
+                                                color: "#999",
+                                                textDecoration: "line-through",
+                                              }}
+                                            >
+                                              ₹{plan.original_amount}
+                                            </div>
+                                            {plan.discount_percent && plan.discount_percent > 0 && (
+                                              <div
+                                                style={{
+                                                  fontSize: "12px",
+                                                  color: "#FF5757",
+                                                }}
+                                              >
+                                                {plan.discount_percent}% OFF
+                                              </div>
+                                            )}
+                                          </>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <div
+                                        style={{
+                                          fontSize: "20px",
+                                          fontWeight: "bold",
+                                          color: "white",
+                                        }}
+                                      >
+                                        ₹{plan.amount}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -466,18 +480,6 @@ const GymDetails = () => {
                                   <h5 style={{ color: "#FF5757", margin: 0, marginBottom: "10px" }}>
                                     {plan.plan_name}
                                   </h5>
-                                  {plan.description && (
-                                    <p
-                                      style={{
-                                        fontSize: "13px",
-                                        color: "#999",
-                                        margin: 0,
-                                        marginBottom: "10px",
-                                      }}
-                                    >
-                                      {plan.description}
-                                    </p>
-                                  )}
                                 </div>
 
                                 <div style={{ marginBottom: "15px" }}>
@@ -525,15 +527,52 @@ const GymDetails = () => {
                                   }}
                                 >
                                   <div>
-                                    <div
-                                      style={{
-                                        fontSize: "20px",
-                                        fontWeight: "bold",
-                                        color: "white",
-                                      }}
-                                    >
-                                      ₹{plan.amount}
-                                    </div>
+                                    {plan.original_amount ? (
+                                      <>
+                                        <div
+                                          style={{
+                                            fontSize: "20px",
+                                            fontWeight: "bold",
+                                            color: "white",
+                                          }}
+                                        >
+                                          ₹{plan.amount}
+                                        </div>
+                                        {plan.original_amount && plan.original_amount !== plan.amount && (
+                                          <>
+                                            <div
+                                              style={{
+                                                fontSize: "13px",
+                                                color: "#999",
+                                                textDecoration: "line-through",
+                                              }}
+                                            >
+                                              ₹{plan.original_amount}
+                                            </div>
+                                            {plan.discount_percent && plan.discount_percent > 0 && (
+                                              <div
+                                                style={{
+                                                  fontSize: "12px",
+                                                  color: "#FF5757",
+                                                }}
+                                              >
+                                                {plan.discount_percent}% OFF
+                                              </div>
+                                            )}
+                                          </>
+                                        )}
+                                      </>
+                                    ) : (
+                                      <div
+                                        style={{
+                                          fontSize: "20px",
+                                          fontWeight: "bold",
+                                          color: "white",
+                                        }}
+                                      >
+                                        ₹{plan.amount}
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
                               </div>
@@ -549,12 +588,113 @@ const GymDetails = () => {
               <div
                 style={{
                   textAlign: "center",
-                  padding: "40px 20px",
+                  padding: "20px",
                   color: "#999",
                 }}
               >
                 <p style={{ margin: 0, fontSize: "14px" }}>
                   No membership plans configured for this gym.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Daily Pass Pricing */}
+      <div className="table-container">
+        <div
+          className="card"
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "150px" }}
+        >
+          <div className="card-body">
+            <h5 style={{ color: "#FF5757", marginBottom: "20px" }}>Daily Pass Pricing</h5>
+            {!loading && dailyPass ? (
+              <div
+                style={{
+                  padding: "20px",
+                  backgroundColor: "#121717",
+                  border: "1px solid #333",
+                  borderRadius: "8px",
+                  maxWidth: "400px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "flex-start",
+                    marginBottom: "10px",
+                  }}
+                >
+                  <div>
+                    {dailyPass.discount_price ? (
+                      <>
+                        <div
+                          style={{
+                            fontSize: "20px",
+                            fontWeight: "bold",
+                            color: "white",
+                          }}
+                        >
+                          ₹{dailyPass.discount_price}
+                        </div>
+                        {dailyPass.price && dailyPass.price !== dailyPass.discount_price && (
+                          <>
+                            <div
+                              style={{
+                                fontSize: "13px",
+                                color: "#999",
+                                textDecoration: "line-through",
+                              }}
+                            >
+                              ₹{dailyPass.price}
+                            </div>
+                            {dailyPass.discount_percentage && dailyPass.discount_percentage > 0 && (
+                              <div
+                                style={{
+                                  fontSize: "12px",
+                                  color: "#FF5757",
+                                }}
+                              >
+                                {dailyPass.discount_percentage}% OFF
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </>
+                    ) : dailyPass.price ? (
+                      <div
+                        style={{
+                          fontSize: "20px",
+                          fontWeight: "bold",
+                          color: "white",
+                        }}
+                      >
+                        ₹{dailyPass.price}
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          fontSize: "14px",
+                          color: "#999",
+                        }}
+                      >
+                        Price not set
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : !loading && (
+              <div
+                style={{
+                  textAlign: "center",
+                  padding: "20px",
+                  color: "#999",
+                }}
+              >
+                <p style={{ margin: 0, fontSize: "14px" }}>
+                  No daily pass pricing configured for this gym.
                 </p>
               </div>
             )}
