@@ -43,6 +43,11 @@ export default function Home() {
       unresolvedTickets: { gym: 0, client: 0 },
       resolvedToday: 0,
     },
+    gymPlans: {
+      sessionPlans: 0,
+      membershipPlans: 0,
+      dailyPass: 0,
+    },
   });
 
   useEffect(() => {
@@ -356,6 +361,71 @@ export default function Home() {
                   {dashboardData.plans.complimentary}
                 </div>
                 <div className="metric-change positive">Total Users</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Gym Plans Section */}
+      <div className="section-container">
+        <h3 className="section-heading">
+          <span style={{ color: "#FF5757" }}>Gym</span> Plans
+        </h3>
+        <div className="row g-4">
+          {/* Session Plans Card */}
+          <div className="col-xl-4 col-lg-6 col-md-6">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => (window.location.href = "/portal/admin/stats")}
+            >
+              <div className="card-header-custom extra-space">
+                <h6 className="card-title">Session Plans</h6>
+              </div>
+              <div className="card-body-custom">
+                <div className="metric-number">
+                  {dashboardData.gymPlans.sessionPlans}
+                </div>
+                <div className="metric-change positive">Gyms</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Membership Plans Card */}
+          <div className="col-xl-4 col-lg-6 col-md-6">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => (window.location.href = "/portal/admin/stats")}
+            >
+              <div className="card-header-custom extra-space">
+                <h6 className="card-title">Membership Plans</h6>
+              </div>
+              <div className="card-body-custom">
+                <div className="metric-number">
+                  {dashboardData.gymPlans.membershipPlans}
+                </div>
+                <div className="metric-change positive">Gyms</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Daily Pass Card */}
+          <div className="col-xl-4 col-lg-6 col-md-6">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => (window.location.href = "/portal/admin/stats")}
+            >
+              <div className="card-header-custom extra-space">
+                <h6 className="card-title">Daily Pass</h6>
+              </div>
+              <div className="card-body-custom">
+                <div className="metric-number">
+                  {dashboardData.gymPlans.dailyPass}
+                </div>
+                <div className="metric-change positive">Gyms</div>
               </div>
             </div>
           </div>
