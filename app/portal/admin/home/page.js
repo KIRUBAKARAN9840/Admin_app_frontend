@@ -50,6 +50,11 @@ export default function Home() {
       membershipPlans: 0,
       dailyPass: 0,
     },
+    gymPhotos: {
+      studio: 0,
+      onboard: 0,
+      noUploads: 0,
+    },
   });
 
   useEffect(() => {
@@ -427,6 +432,59 @@ export default function Home() {
               <div className="card-body-custom">
                 <div className="metric-number">
                   {dashboardData.gymPlans.dailyPass}
+                </div>
+                <div className="metric-change positive">Gyms</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Gym Photos Details Section */}
+      <div className="section-container">
+        <h3 className="section-heading">
+          <span style={{ color: "#FF5757" }}>Gym</span> Photos Details
+        </h3>
+        <div className="row g-4">
+          {/* Studio Card */}
+          <div className="col-xl-4 col-lg-6 col-md-6">
+            <div className="dashboard-card">
+              <div className="card-header-custom extra-space">
+                <h6 className="card-title">Studio</h6>
+              </div>
+              <div className="card-body-custom">
+                <div className="metric-number">
+                  {dashboardData.gymPhotos.studio || 0}
+                </div>
+                <div className="metric-change positive">Gyms</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Onboard Card */}
+          <div className="col-xl-4 col-lg-6 col-md-6">
+            <div className="dashboard-card">
+              <div className="card-header-custom extra-space">
+                <h6 className="card-title">Onboard</h6>
+              </div>
+              <div className="card-body-custom">
+                <div className="metric-number">
+                  {dashboardData.gymPhotos.onboard || 0}
+                </div>
+                <div className="metric-change positive">Gyms</div>
+              </div>
+            </div>
+          </div>
+
+          {/* No Uploads Card */}
+          <div className="col-xl-4 col-lg-6 col-md-6">
+            <div className="dashboard-card">
+              <div className="card-header-custom extra-space">
+                <h6 className="card-title">No Uploads</h6>
+              </div>
+              <div className="card-body-custom">
+                <div className="metric-number">
+                  {dashboardData.gymPhotos.noUploads || 0}
                 </div>
                 <div className="metric-change positive">Gyms</div>
               </div>
