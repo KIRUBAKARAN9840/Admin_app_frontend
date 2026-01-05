@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import axiosInstance from "@/lib/axios";
 import {
   FaSearch,
@@ -13,20 +13,22 @@ import {
 
 export default function GymStats() {
   const router = useRouter();
-  // State variables
+  const searchParams = useSearchParams();
+
+  // Initialize state from URL params
   const [loading, setLoading] = useState(true);
   const [gyms, setGyms] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
-  const [sortOrder, setSortOrder] = useState("desc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchParams.get("search") || "");
+  const [sortOrder, setSortOrder] = useState(searchParams.get("sort_order") || "desc");
+  const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get("page") || "1"));
+  const [itemsPerPage, setItemsPerPage] = useState(parseInt(searchParams.get("limit") || "10"));
   const [totalGyms, setTotalGyms] = useState(0);
-  const [registeredUsersFilter, setRegisteredUsersFilter] = useState("");
+  const [registeredUsersFilter, setRegisteredUsersFilter] = useState(searchParams.get("registered_users") || "");
   const [planTypeFilters, setPlanTypeFilters] = useState({
-    sessionPlans: false,
-    membershipPlans: false,
-    dailyPass: false,
+    sessionPlans: searchParams.get("has_session_plans") === "true",
+    membershipPlans: searchParams.get("has_membership_plans") === "true",
+    dailyPass: searchParams.get("has_daily_pass") === "true",
   });
 
   // Debounce search term
@@ -50,6 +52,51 @@ export default function GymStats() {
     document.head.appendChild(style);
     return () => document.head.removeChild(style);
   }, []);
+
+  // Update URL params when filters change
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    // Update or remove params based on current state
+    if (searchTerm) {
+      params.set("search", searchTerm);
+    } else {
+      params.delete("search");
+    }
+
+    params.set("sort_order", sortOrder);
+
+    if (registeredUsersFilter) {
+      params.set("registered_users", registeredUsersFilter);
+    } else {
+      params.delete("registered_users");
+    }
+
+    if (planTypeFilters.sessionPlans) {
+      params.set("has_session_plans", "true");
+    } else {
+      params.delete("has_session_plans");
+    }
+
+    if (planTypeFilters.membershipPlans) {
+      params.set("has_membership_plans", "true");
+    } else {
+      params.delete("has_membership_plans");
+    }
+
+    if (planTypeFilters.dailyPass) {
+      params.set("has_daily_pass", "true");
+    } else {
+      params.delete("has_daily_pass");
+    }
+
+    params.set("page", currentPage.toString());
+    params.set("limit", itemsPerPage.toString());
+
+    // Replace URL with new params without triggering navigation
+    const newUrl = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState({}, "", newUrl);
+  }, [searchTerm, sortOrder, registeredUsersFilter, planTypeFilters, currentPage, itemsPerPage, searchParams]);
 
   const fetchGyms = useCallback(async () => {
     try {

@@ -146,7 +146,7 @@ export default function Home() {
             <div
               className="dashboard-card"
               style={{ cursor: "pointer" }}
-              onClick={() => router.push("/portal/admin/clients")}
+              onClick={() => router.push("/portal/admin/users")}
             >
               <div className="card-header-custom">
                 <h6 className="card-title">Total Users</h6>

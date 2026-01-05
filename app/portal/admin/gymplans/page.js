@@ -16,15 +16,15 @@ export default function GymPlans() {
   const searchParams = useSearchParams();
   const planType = searchParams.get("type") || "session"; // session, membership, or dailyPass
 
-  // State variables
+  // Initialize state from URL params
   const [loading, setLoading] = useState(true);
   const [gyms, setGyms] = useState([]);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
-  const [sortOrder, setSortOrder] = useState("desc");
-  const [priceSort, setPriceSort] = useState("");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("search") || "");
+  const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(searchParams.get("search") || "");
+  const [sortOrder, setSortOrder] = useState(searchParams.get("sort_order") || "desc");
+  const [priceSort, setPriceSort] = useState(searchParams.get("price_sort") || "");
+  const [currentPage, setCurrentPage] = useState(parseInt(searchParams.get("page") || "1"));
+  const [itemsPerPage, setItemsPerPage] = useState(parseInt(searchParams.get("limit") || "10"));
   const [totalGyms, setTotalGyms] = useState(0);
 
   // Debounce search term
@@ -48,6 +48,34 @@ export default function GymPlans() {
     document.head.appendChild(style);
     return () => document.head.removeChild(style);
   }, []);
+
+  // Update URL params when filters change
+  useEffect(() => {
+    const params = new URLSearchParams(searchParams.toString());
+
+    // Update or remove params based on current state
+    if (searchTerm) {
+      params.set("search", searchTerm);
+    } else {
+      params.delete("search");
+    }
+
+    params.set("sort_order", sortOrder);
+
+    if (priceSort) {
+      params.set("price_sort", priceSort);
+    } else {
+      params.delete("price_sort");
+    }
+
+    params.set("page", currentPage.toString());
+    params.set("limit", itemsPerPage.toString());
+    params.set("type", planType);
+
+    // Replace URL with new params without triggering navigation
+    const newUrl = `${window.location.pathname}?${params.toString()}`;
+    window.history.replaceState({}, "", newUrl);
+  }, [searchTerm, sortOrder, priceSort, currentPage, itemsPerPage, planType, searchParams]);
 
   const fetchGyms = useCallback(async () => {
     try {
