@@ -1,9 +1,11 @@
 "use client";
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useRole } from "../../layout";
 import axiosInstance from "@/lib/axios";
 
 export default function Home() {
+  const router = useRouter();
   const [fittbotTotalUsersFilter, setFittbotTotalUsersFilter] =
     useState("month");
   const [fittbotRevenueFilter, setFittbotRevenueFilter] = useState("month");
@@ -141,13 +143,18 @@ export default function Home() {
         <div className="row g-4">
           {/* Total Users Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/clients")}
+            >
               <div className="card-header-custom">
                 <h6 className="card-title">Total Users</h6>
                 <select
                   className="filter-dropdown"
                   value={fittbotTotalUsersFilter}
                   onChange={(e) => setFittbotTotalUsersFilter(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>
@@ -228,13 +235,18 @@ export default function Home() {
         <div className="row g-4">
           {/* Gym Owners Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/gymowners")}
+            >
               <div className="card-header-custom">
                 <h6 className="card-title">Actual Gyms</h6>
                 <select
                   className="filter-dropdown"
                   value={businessGymOwnersFilter}
                   onChange={(e) => setBusinessGymOwnersFilter(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>
@@ -252,13 +264,18 @@ export default function Home() {
 
           {/* Gyms Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/stats")}
+            >
               <div className="card-header-custom">
                 <h6 className="card-title">Onboarded Gyms</h6>
                 <select
                   className="filter-dropdown"
                   value={businessGymsFilter}
                   onChange={(e) => setBusinessGymsFilter(e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>

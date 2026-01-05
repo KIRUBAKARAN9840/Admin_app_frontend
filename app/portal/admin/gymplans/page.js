@@ -22,6 +22,7 @@ export default function GymPlans() {
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
   const [sortOrder, setSortOrder] = useState("desc");
+  const [priceSort, setPriceSort] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [totalGyms, setTotalGyms] = useState(0);
@@ -71,6 +72,11 @@ export default function GymPlans() {
         params.has_daily_pass = true;
       }
 
+      // Apply price sort for session, membership, and daily pass plans
+      if ((planType === "session" || planType === "membership" || planType === "dailyPass") && priceSort) {
+        params.price_sort = priceSort;
+      }
+
       const response = await axiosInstance.get("/admin/gym-stats", { params });
 
       if (response.data.success) {
@@ -83,7 +89,7 @@ export default function GymPlans() {
     } finally {
       setLoading(false);
     }
-  }, [debouncedSearchTerm, sortOrder, currentPage, itemsPerPage, planType]);
+  }, [debouncedSearchTerm, sortOrder, currentPage, itemsPerPage, planType, priceSort]);
 
   // Fetch gyms when filters change
   useEffect(() => {
@@ -240,6 +246,23 @@ export default function GymPlans() {
               Sort Date
             </button>
           </div>
+
+          {(planType === "session" || planType === "membership" || planType === "dailyPass") && (
+            <div className="col-lg-2 col-md-6 col-sm-12">
+              <select
+                className="filter-select"
+                value={priceSort}
+                onChange={(e) => {
+                  setPriceSort(e.target.value);
+                  setCurrentPage(1);
+                }}
+              >
+                <option value="">Sort by Price</option>
+                <option value="low_to_high">Price: Low to High</option>
+                <option value="high_to_low">Price: High to Low</option>
+              </select>
+            </div>
+          )}
 
           <div className="col-lg-2 col-md-6 col-sm-12">
             <select
