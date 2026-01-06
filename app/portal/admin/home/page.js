@@ -395,7 +395,6 @@ export default function Home() {
                 <div className="metric-number">
                   {dashboardData.gymPlans.sessionPlans}
                 </div>
-                <div className="metric-change positive">Gyms</div>
               </div>
             </div>
           </div>
@@ -414,7 +413,6 @@ export default function Home() {
                 <div className="metric-number">
                   {dashboardData.gymPlans.membershipPlans}
                 </div>
-                <div className="metric-change positive">Gyms</div>
               </div>
             </div>
           </div>
@@ -433,7 +431,6 @@ export default function Home() {
                 <div className="metric-number">
                   {dashboardData.gymPlans.dailyPass}
                 </div>
-                <div className="metric-change positive">Gyms</div>
               </div>
             </div>
           </div>
@@ -448,7 +445,11 @@ export default function Home() {
         <div className="row g-4">
           {/* Studio Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/gymphotos?type=studio")}
+            >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">Studio</h6>
               </div>
@@ -456,14 +457,17 @@ export default function Home() {
                 <div className="metric-number">
                   {dashboardData.gymPhotos.studio || 0}
                 </div>
-                <div className="metric-change positive">Gyms</div>
               </div>
             </div>
           </div>
 
           {/* Onboard Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/gymphotos?type=onboard")}
+            >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">Onboard</h6>
               </div>
@@ -471,14 +475,17 @@ export default function Home() {
                 <div className="metric-number">
                   {dashboardData.gymPhotos.onboard || 0}
                 </div>
-                <div className="metric-change positive">Gyms</div>
               </div>
             </div>
           </div>
 
           {/* No Uploads Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/gymphotos?type=noUploads")}
+            >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">No Uploads</h6>
               </div>
@@ -486,7 +493,6 @@ export default function Home() {
                 <div className="metric-number">
                   {dashboardData.gymPhotos.noUploads || 0}
                 </div>
-                <div className="metric-change positive">Gyms</div>
               </div>
             </div>
           </div>
