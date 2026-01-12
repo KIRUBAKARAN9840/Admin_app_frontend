@@ -252,6 +252,33 @@ export default function Home() {
   // Use monthly revenue trends from API
   const monthlyRevenueData = dashboardData.fittbot.monthlyRevenueTrends;
 
+  // Helper function to format gym plan metrics as fraction with percentage
+  const formatGymPlanMetric = (value, total) => {
+    if (!total || total === 0) {
+      return (
+        <div>
+          <div style={{ fontSize: "32px", fontWeight: "600", color: "#fff" }}>
+            {value} / 0
+          </div>
+          <div style={{ fontSize: "16px", color: "#888", marginTop: "4px" }}>
+            N/A
+          </div>
+        </div>
+      );
+    }
+    const percentage = Math.round((value / total) * 100);
+    return (
+      <div>
+        <div style={{ fontSize: "32px", fontWeight: "600", color: "#fff" }}>
+          {value} / {total}
+        </div>
+        <div style={{ fontSize: "16px", color: "#4ade80", marginTop: "4px" }}>
+          {percentage}%
+        </div>
+      </div>
+    );
+  };
+
   // Track select element state for custom range re-click detection
   const selectValueOnFocusRef = useRef(null);
   const selectBlurTimeoutRef = useRef(null);
@@ -840,7 +867,7 @@ export default function Home() {
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {dashboardData.gymPlans.sessionPlans}
+                  {formatGymPlanMetric(dashboardData.gymPlans.sessionPlans, dashboardData.gymPlans.totalGyms)}
                 </div>
               </div>
             </div>
@@ -858,7 +885,7 @@ export default function Home() {
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {dashboardData.gymPlans.membershipPlans}
+                  {formatGymPlanMetric(dashboardData.gymPlans.membershipPlans, dashboardData.gymPlans.totalGyms)}
                 </div>
               </div>
             </div>
@@ -876,7 +903,7 @@ export default function Home() {
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {dashboardData.gymPlans.dailyPass}
+                  {formatGymPlanMetric(dashboardData.gymPlans.dailyPass, dashboardData.gymPlans.totalGyms)}
                 </div>
               </div>
             </div>
