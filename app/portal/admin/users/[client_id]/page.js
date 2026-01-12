@@ -301,6 +301,31 @@ export default function ClientDetail() {
         </div>
       </div>
 
+      {/* Purchase History Button */}
+      <div style={{ display: "flex", justifyContent: "center", marginTop: "1rem" }}>
+        <button
+          onClick={() => router.push(`/portal/admin/users/${clientId}/purchase-history`)}
+          style={{
+            backgroundColor: "#FF5757",
+            color: "white",
+            border: "none",
+            padding: "12px 32px",
+            borderRadius: "8px",
+            fontSize: "15px",
+            fontWeight: "600",
+            cursor: "pointer",
+            transition: "all 0.2s ease",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+          }}
+          onMouseEnter={(e) => (e.target.style.backgroundColor = "#e64c4c")}
+          onMouseLeave={(e) => (e.target.style.backgroundColor = "#FF5757")}
+        >
+          Purchase History
+        </button>
+      </div>
+
       {/* Gym Address Modal */}
       {showGymAddressModal && (
         <div
