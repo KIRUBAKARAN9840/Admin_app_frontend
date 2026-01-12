@@ -4,10 +4,12 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FaArrowLeft, FaTimes } from "react-icons/fa";
 import axiosInstance from "@/lib/axios";
 import { Modal } from "react-bootstrap";
+import { useRole } from "../../layout";
 
 const GymDetails = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { role } = useRole();
   const gymId = searchParams.get("id");
 
   const [loading, setLoading] = useState(true);

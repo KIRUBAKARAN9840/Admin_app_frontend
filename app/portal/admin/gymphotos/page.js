@@ -11,10 +11,12 @@ import {
   FaArrowLeft,
   FaInfoCircle,
 } from "react-icons/fa";
+import { useRole } from "../../layout";
 
 export default function GymPhotos() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { role } = useRole();
   const photoType = searchParams.get("type") || "studio"; // studio, onboard, or noUploads
 
   // Initialize state from URL params
@@ -227,7 +229,7 @@ export default function GymPhotos() {
       <div className="users-header">
         <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
           <button
-            onClick={() => router.push("/portal/admin/home")}
+            onClick={() => router.push(`/portal/${role}/home`)}
             style={{
               display: "flex",
               alignItems: "center",

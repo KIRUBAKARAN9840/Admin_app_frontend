@@ -11,10 +11,12 @@ import {
   FaArrowLeft,
   FaInfoCircle,
 } from "react-icons/fa";
+import { useRole } from "../../layout";
 
 export default function GymPlans() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { role } = useRole();
   const planType = searchParams.get("type") || "session"; // session, membership, or dailyPass
 
   // Initialize state from URL params
@@ -233,7 +235,7 @@ export default function GymPlans() {
       <div className="users-header">
         <div style={{ display: "flex", alignItems: "center", gap: "1rem" }}>
           <button
-            onClick={() => router.push("/portal/admin/home")}
+            onClick={() => router.push(`/portal/${role}/home`)}
             style={{
               display: "flex",
               alignItems: "center",
