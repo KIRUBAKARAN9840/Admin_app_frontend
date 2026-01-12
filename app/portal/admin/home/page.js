@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useRole } from "../../layout";
 import axiosInstance from "@/lib/axios";
@@ -17,6 +17,19 @@ export default function Home() {
   const [fittbotSubscriptionsFilter, setFittbotSubscriptionsFilter] =
     useState("total");
   const { role } = useRole();
+
+  // Custom date range states - separate for each metric
+  const [customDateRange, setCustomDateRange] = useState({
+    show: false,
+    startDate: "",
+    endDate: "",
+    activeMetric: null, // 'totalUsers' | 'revenue' | 'subscribedUsers'
+  });
+  const [customRangeData, setCustomRangeData] = useState({
+    totalUsers: { value: 0, applied: false, startDate: "", endDate: "" },
+    revenue: { value: "₹0", applied: false, startDate: "", endDate: "" },
+    subscribedUsers: { value: 0, applied: false, startDate: "", endDate: "" },
+  });
 
   const [loading, setLoading] = useState(true);
   const [dashboardData, setDashboardData] = useState({
@@ -71,14 +84,14 @@ export default function Home() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, [fittbotTotalUsersFilter, businessGymOwnersFilter, businessGymsFilter]);
+  }, [fittbotTotalUsersFilter, fittbotRevenueFilter, fittbotSubscribedUsersFilter, businessGymOwnersFilter, businessGymsFilter]);
 
   const fetchDashboardData = async () => {
     try {
       setLoading(true);
 
       const params = {
-        fittbot_filter: fittbotTotalUsersFilter,
+        fittbot_filter: "month", // Always fetch base data
         business_filter: businessGymOwnersFilter,
       };
 
@@ -100,8 +113,161 @@ export default function Home() {
     }
   };
 
+  // Fetch custom data for a specific metric
+  const fetchCustomMetricData = async (metric, startDate, endDate) => {
+    try {
+      const params = {
+        fittbot_filter: "custom",
+        business_filter: "month",
+        custom_start_date: startDate,
+        custom_end_date: endDate,
+      };
+
+      const response = await axiosInstance.get("/admin/dashboard/overview", {
+        params,
+      });
+
+      if (response.data.success) {
+        const customValue = response.data.data.fittbot[metric].custom;
+        setCustomRangeData(prev => ({
+          ...prev,
+          [metric]: {
+            value: customValue,
+            applied: true,
+            startDate,
+            endDate,
+          }
+        }));
+      }
+    } catch (err) {
+      console.error("[HOME-PAGE] Error fetching custom data:", err);
+    }
+  };
+
+  const handleCustomDateApply = async () => {
+    if (customDateRange.startDate && customDateRange.endDate && customDateRange.activeMetric) {
+      const metric = customDateRange.activeMetric;
+
+      // Map metric to the correct filter setter and response key
+      const metricConfig = {
+        totalUsers: {
+          filterKey: "totalUsers",
+          responseKey: "totalUsers",
+          filterSetter: setFittbotTotalUsersFilter,
+        },
+        revenue: {
+          filterKey: "revenue",
+          responseKey: "revenue",
+          filterSetter: setFittbotRevenueFilter,
+        },
+        subscribedUsers: {
+          filterKey: "subscribedUsers",
+          responseKey: "subscribedUsers",
+          filterSetter: setFittbotSubscribedUsersFilter,
+        },
+      };
+
+      const config = metricConfig[metric];
+
+      try {
+        setLoading(true);
+
+        const params = {
+          fittbot_filter: "custom",
+          business_filter: businessGymOwnersFilter,
+          custom_start_date: customDateRange.startDate,
+          custom_end_date: customDateRange.endDate,
+        };
+
+        const response = await axiosInstance.get("/admin/dashboard/overview", {
+          params,
+        });
+
+        if (response.data.success) {
+          // Set only this metric's filter to custom
+          config.filterSetter("custom");
+          // Hide the modal
+          setCustomDateRange({ ...customDateRange, show: false, activeMetric: null });
+
+          // Update custom range data for this metric only
+          setCustomRangeData(prev => ({
+            ...prev,
+            [metric]: {
+              value: response.data.data.fittbot[config.responseKey].custom || (metric === "revenue" ? "₹0" : 0),
+              applied: true,
+              startDate: customDateRange.startDate,
+              endDate: customDateRange.endDate,
+            }
+          }));
+        } else {
+          throw new Error(
+            response.data.message || "Failed to fetch dashboard data"
+          );
+        }
+      } catch (err) {
+        console.error("[HOME-PAGE] Error:", err);
+      } finally {
+        setLoading(false);
+      }
+    }
+  };
+
+  const handleCustomDateClose = () => {
+    setCustomDateRange({ show: false, startDate: "", endDate: "", activeMetric: null });
+  };
+
+  const openCustomDateModal = (metric) => {
+    setCustomDateRange({
+      show: true,
+      startDate: customRangeData[metric].startDate || "",
+      endDate: customRangeData[metric].endDate || "",
+      activeMetric: metric,
+    });
+  };
+
   // Use monthly revenue trends from API
   const monthlyRevenueData = dashboardData.fittbot.monthlyRevenueTrends;
+
+  // Track select element state for custom range re-click detection
+  const selectValueOnFocusRef = useRef(null);
+  const selectBlurTimeoutRef = useRef(null);
+
+  const handleSelectFocus = (e) => {
+    // Store the value when dropdown opens
+    selectValueOnFocusRef.current = e.target.value;
+  };
+
+  const handleSelectBlur = (e, metric) => {
+    const valueOnBlur = e.target.value;
+
+    // Clear any existing timeout
+    if (selectBlurTimeoutRef.current) {
+      clearTimeout(selectBlurTimeoutRef.current);
+    }
+
+    // Set timeout to check if value stayed the same after dropdown closes
+    selectBlurTimeoutRef.current = setTimeout(() => {
+      // Only open modal if we were on custom when focused, still on custom when blurred,
+      // custom range is applied for this specific metric, and value hasn't changed
+      if (
+        selectValueOnFocusRef.current === "custom" &&
+        valueOnBlur === "custom" &&
+        customRangeData[metric].applied
+      ) {
+        openCustomDateModal(metric);
+      }
+      selectValueOnFocusRef.current = null;
+    }, 100);
+  };
+
+  // Cleanup timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (selectBlurTimeoutRef.current) {
+        clearTimeout(selectBlurTimeoutRef.current);
+      }
+    };
+  }, []);
 
   if (loading) {
     return (
@@ -140,6 +306,148 @@ export default function Home() {
 
   return (
     <div className="dashboard-container">
+      {/* Custom Date Range Modal */}
+      {customDateRange.show && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: "rgba(0, 0, 0, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 1000,
+          }}
+          onClick={handleCustomDateClose}
+        >
+          <div
+            style={{
+              backgroundColor: "#1e1e1e",
+              padding: "30px",
+              borderRadius: "12px",
+              minWidth: "400px",
+              maxWidth: "500px",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3
+              style={{
+                color: "#FF5757",
+                marginBottom: "20px",
+                fontSize: "20px",
+              }}
+            >
+              Custom Date Range
+            </h3>
+            <div style={{ marginBottom: "15px" }}>
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: "5px",
+                  color: "#ccc",
+                  fontSize: "14px",
+                }}
+              >
+                Start Date:
+              </label>
+              <input
+                type="date"
+                value={customDateRange.startDate}
+                onChange={(e) =>
+                  setCustomDateRange({ ...customDateRange, startDate: e.target.value })
+                }
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  backgroundColor: "#2a2a2a",
+                  border: "1px solid #444",
+                  borderRadius: "6px",
+                  color: "white",
+                  fontSize: "14px",
+                }}
+              />
+            </div>
+            <div style={{ marginBottom: "20px" }}>
+              <label
+                style={{
+                  display: "block",
+                  marginBottom: "5px",
+                  color: "#ccc",
+                  fontSize: "14px",
+                }}
+              >
+                End Date:
+              </label>
+              <input
+                type="date"
+                value={customDateRange.endDate}
+                onChange={(e) =>
+                  setCustomDateRange({ ...customDateRange, endDate: e.target.value })
+                }
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  backgroundColor: "#2a2a2a",
+                  border: "1px solid #444",
+                  borderRadius: "6px",
+                  color: "white",
+                  fontSize: "14px",
+                }}
+              />
+            </div>
+            <div
+              style={{
+                display: "flex",
+                gap: "10px",
+                justifyContent: "flex-end",
+              }}
+            >
+              <button
+                onClick={handleCustomDateClose}
+                style={{
+                  padding: "10px 20px",
+                  backgroundColor: "#444",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "14px",
+                }}
+                onMouseEnter={(e) => (e.target.style.backgroundColor = "#555")}
+                onMouseLeave={(e) => (e.target.style.backgroundColor = "#444")}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCustomDateApply}
+                disabled={!customDateRange.startDate || !customDateRange.endDate}
+                style={{
+                  padding: "10px 20px",
+                  backgroundColor: "#FF5757",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "6px",
+                  cursor: customDateRange.startDate && customDateRange.endDate ? "pointer" : "not-allowed",
+                  fontSize: "14px",
+                  opacity: customDateRange.startDate && customDateRange.endDate ? 1 : 0.5,
+                }}
+                onMouseEnter={(e) =>
+                  customDateRange.startDate && customDateRange.endDate
+                    ? (e.target.style.backgroundColor = "#e64c4c")
+                    : null
+                }
+                onMouseLeave={(e) => (e.target.style.backgroundColor = "#FF5757")}
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Fittbot Section */}
       <div className="section-container">
         <h5 className="section-heading">
@@ -158,18 +466,41 @@ export default function Home() {
                 <select
                   className="filter-dropdown"
                   value={fittbotTotalUsersFilter}
-                  onChange={(e) => setFittbotTotalUsersFilter(e.target.value)}
+                  onChange={(e) => {
+                    // Clear any pending blur timeout
+                    if (selectBlurTimeoutRef.current) {
+                      clearTimeout(selectBlurTimeoutRef.current);
+                      selectBlurTimeoutRef.current = null;
+                    }
+
+                    const value = e.target.value;
+                    if (value === "custom") {
+                      setFittbotTotalUsersFilter("custom");
+                      openCustomDateModal("totalUsers");
+                    } else {
+                      setFittbotTotalUsersFilter(value);
+                      setCustomRangeData(prev => ({
+                        ...prev,
+                        totalUsers: { value: 0, applied: false, startDate: "", endDate: "" }
+                      }));
+                    }
+                  }}
+                  onFocus={handleSelectFocus}
+                  onBlur={(e) => handleSelectBlur(e, "totalUsers")}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>
                   <option value="month">Last 30 days</option>
                   <option value="overall">Overall</option>
+                  <option value="custom">Custom Range</option>
                 </select>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {dashboardData.fittbot.totalUsers[fittbotTotalUsersFilter]}
+                  {fittbotTotalUsersFilter === "custom" && customRangeData.totalUsers.applied
+                    ? customRangeData.totalUsers.value
+                    : dashboardData.fittbot.totalUsers[fittbotTotalUsersFilter]}
                 </div>
               </div>
             </div>
@@ -183,17 +514,41 @@ export default function Home() {
                 <select
                   className="filter-dropdown"
                   value={fittbotRevenueFilter}
-                  onChange={(e) => setFittbotRevenueFilter(e.target.value)}
+                  onChange={(e) => {
+                    // Clear any pending blur timeout
+                    if (selectBlurTimeoutRef.current) {
+                      clearTimeout(selectBlurTimeoutRef.current);
+                      selectBlurTimeoutRef.current = null;
+                    }
+
+                    const value = e.target.value;
+                    if (value === "custom") {
+                      setFittbotRevenueFilter("custom");
+                      openCustomDateModal("revenue");
+                    } else {
+                      setFittbotRevenueFilter(value);
+                      setCustomRangeData(prev => ({
+                        ...prev,
+                        revenue: { value: "₹0", applied: false, startDate: "", endDate: "" }
+                      }));
+                    }
+                  }}
+                  onFocus={handleSelectFocus}
+                  onBlur={(e) => handleSelectBlur(e, "revenue")}
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>
                   <option value="month">Last 30 days</option>
                   <option value="overall">Overall</option>
+                  <option value="custom">Custom Range</option>
                 </select>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {dashboardData.fittbot.revenue[fittbotRevenueFilter]}
+                  {fittbotRevenueFilter === "custom" && customRangeData.revenue.applied
+                    ? customRangeData.revenue.value
+                    : dashboardData.fittbot.revenue[fittbotRevenueFilter]}
                 </div>
               </div>
             </div>
@@ -207,23 +562,43 @@ export default function Home() {
                 <select
                   className="filter-dropdown"
                   value={fittbotSubscribedUsersFilter}
-                  onChange={(e) =>
-                    setFittbotSubscribedUsersFilter(e.target.value)
-                  }
+                  onChange={(e) => {
+                    // Clear any pending blur timeout
+                    if (selectBlurTimeoutRef.current) {
+                      clearTimeout(selectBlurTimeoutRef.current);
+                      selectBlurTimeoutRef.current = null;
+                    }
+
+                    const value = e.target.value;
+                    if (value === "custom") {
+                      setFittbotSubscribedUsersFilter("custom");
+                      openCustomDateModal("subscribedUsers");
+                    } else {
+                      setFittbotSubscribedUsersFilter(value);
+                      setCustomRangeData(prev => ({
+                        ...prev,
+                        subscribedUsers: { value: 0, applied: false, startDate: "", endDate: "" }
+                      }));
+                    }
+                  }}
+                  onFocus={handleSelectFocus}
+                  onBlur={(e) => handleSelectBlur(e, "subscribedUsers")}
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>
                   <option value="month">Last 30 days</option>
                   <option value="overall">Overall</option>
+                  <option value="custom">Custom Range</option>
                 </select>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {
-                    dashboardData.fittbot.subscribedUsers[
-                      fittbotSubscribedUsersFilter
-                    ]
-                  }
+                  {fittbotSubscribedUsersFilter === "custom" && customRangeData.subscribedUsers.applied
+                    ? customRangeData.subscribedUsers.value
+                    : dashboardData.fittbot.subscribedUsers[
+                        fittbotSubscribedUsersFilter
+                      ]}
                 </div>
               </div>
             </div>
