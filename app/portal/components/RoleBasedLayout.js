@@ -86,21 +86,11 @@ export default function RoleBasedLayout({ children }) {
         ];
       case "support":
         return [
-          // {
-          //   name: "Dashboard",
-          //   icon: HiOutlineHome,
-          //   path: "/portal/support/home",
-          // },
-          // {
-          //   name: "Fittbot Tickets",
-          //   icon: HiOutlineExclamationCircle,
-          //   path: "/portal/support/fittbot",
-          // },
-          // {
-          //   name: "Fittbot Business Tickets",
-          //   icon: HiOutlineExclamationCircle,
-          //   path: "/portal/support/fittbotbusiness",
-          // },
+          {
+            name: "Dashboard",
+            icon: HiOutlineHome,
+            path: "/portal/support/home",
+          },
           {
             name: "Registered Gyms",
             icon: HiOutlineChartBar,
@@ -191,7 +181,7 @@ export default function RoleBasedLayout({ children }) {
   const hasAccess = (userRole, pathname) => {
     const roleRoutes = {
       admin: ["/portal/admin"],
-      support: ["/portal/support"],
+      support: ["/portal/support", "/portal/admin/gymplans", "/portal/admin/gymphotos", "/portal/admin/gymdetails"],
       telecaller: ["/portal/telecaller"],
       nutritionist: ["/portal/nutritionist"],
     };

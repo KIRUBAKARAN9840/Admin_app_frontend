@@ -451,7 +451,7 @@ export default function Home() {
               onClick={() => router.push("/portal/admin/gymphotos?type=studio")}
             >
               <div className="card-header-custom extra-space">
-                <h6 className="card-title">Studio</h6>
+                <h6 className="card-title">Verified Studio</h6>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
@@ -469,7 +469,7 @@ export default function Home() {
               onClick={() => router.push("/portal/admin/gymphotos?type=onboard")}
             >
               <div className="card-header-custom extra-space">
-                <h6 className="card-title">Onboard</h6>
+                <h6 className="card-title">Pending Photo verification</h6>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
@@ -487,7 +487,7 @@ export default function Home() {
               onClick={() => router.push("/portal/admin/gymphotos?type=noUploads")}
             >
               <div className="card-header-custom extra-space">
-                <h6 className="card-title">No Uploads</h6>
+                <h6 className="card-title">Photos Not Uploaded</h6>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">

@@ -8,6 +8,7 @@ import {
   FaSortDown,
   FaChevronLeft,
   FaChevronRight,
+  FaInfoCircle,
 } from "react-icons/fa";
 
 export default function GymStats() {
@@ -27,6 +28,9 @@ export default function GymStats() {
     membershipPlans: false,
     dailyPass: false,
   });
+
+  // Modal state for gym address
+  const [selectedGym, setSelectedGym] = useState(null);
 
   // Debounce search term
   useEffect(() => {
@@ -405,8 +409,26 @@ export default function GymStats() {
                         e.currentTarget.style.backgroundColor = 'transparent';
                       }}
                     >
-                      <td>
+                      <td style={{ position: 'relative' }}>
                         <div className="user-name">{gym.gym_name || "-"}</div>
+                        {gym.address && (
+                          <FaInfoCircle
+                            style={{
+                              color: '#FF5757',
+                              cursor: 'pointer',
+                              fontSize: '14px',
+                              position: 'absolute',
+                              right: '10px',
+                              top: '50%',
+                              transform: 'translateY(-50%)'
+                            }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setSelectedGym(gym);
+                            }}
+                            title="View full address"
+                          />
+                        )}
                       </td>
                       <td>{gym.owner_name || "-"}</td>
                       <td>{gym.contact_number || "-"}</td>
@@ -472,6 +494,104 @@ export default function GymStats() {
               disabled={currentPage === totalPages}
             >
               <FaChevronRight />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Gym Address Modal */}
+      {selectedGym && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000,
+          }}
+          onClick={() => setSelectedGym(null)}
+        >
+          <div
+            style={{
+              backgroundColor: '#1e1e1e',
+              padding: '30px',
+              borderRadius: '12px',
+              maxWidth: '500px',
+              width: '90%',
+              boxShadow: '0 10px 40px rgba(0, 0, 0, 0.5)',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3
+              style={{
+                color: '#FF5757',
+                marginBottom: '20px',
+                fontSize: '20px',
+                fontWeight: '600',
+              }}
+            >
+              Gym Address
+            </h3>
+            <div
+              style={{
+                color: '#ffffff',
+                fontSize: '15px',
+                lineHeight: '1.8',
+              }}
+            >
+              {selectedGym.street_address && selectedGym.street_address !== '-' && (
+                <div style={{ marginBottom: '8px', fontSize: '16px', fontWeight: '500' }}>
+                  {selectedGym.street_address}
+                </div>
+              )}
+              {selectedGym.area && selectedGym.area !== '-' && (
+                <div style={{ marginBottom: '8px' }}>
+                  <span style={{ color: '#888', fontSize: '13px' }}>Area: </span>
+                  <span>{selectedGym.area}</span>
+                </div>
+              )}
+              {selectedGym.city && selectedGym.city !== '-' && (
+                <div style={{ marginBottom: '8px' }}>
+                  <span style={{ color: '#888', fontSize: '13px' }}>City: </span>
+                  <span>{selectedGym.city}</span>
+                </div>
+              )}
+              {selectedGym.state && selectedGym.state !== '-' && (
+                <div style={{ marginBottom: '8px' }}>
+                  <span style={{ color: '#888', fontSize: '13px' }}>State: </span>
+                  <span>{selectedGym.state}</span>
+                </div>
+              )}
+              {selectedGym.pincode && selectedGym.pincode !== '-' && (
+                <div style={{ marginBottom: '8px' }}>
+                  <span style={{ color: '#888', fontSize: '13px' }}>Pincode: </span>
+                  <span>{selectedGym.pincode}</span>
+                </div>
+              )}
+            </div>
+            <button
+              onClick={() => setSelectedGym(null)}
+              style={{
+                backgroundColor: '#FF5757',
+                color: 'white',
+                border: 'none',
+                padding: '10px 25px',
+                borderRadius: '6px',
+                fontSize: '14px',
+                fontWeight: '600',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                marginTop: '20px',
+              }}
+              onMouseEnter={(e) => e.target.style.backgroundColor = '#e64c4c'}
+              onMouseLeave={(e) => e.target.style.backgroundColor = '#FF5757'}
+            >
+              Close
             </button>
           </div>
         </div>
