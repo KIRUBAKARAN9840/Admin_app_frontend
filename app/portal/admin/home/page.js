@@ -23,12 +23,14 @@ export default function Home() {
     show: false,
     startDate: "",
     endDate: "",
-    activeMetric: null, // 'totalUsers' | 'revenue' | 'subscribedUsers'
+    activeMetric: null, // 'totalUsers' | 'revenue' | 'subscribedUsers' | 'gymOwners' | 'gyms'
   });
   const [customRangeData, setCustomRangeData] = useState({
     totalUsers: { value: 0, applied: false, startDate: "", endDate: "" },
     revenue: { value: "₹0", applied: false, startDate: "", endDate: "" },
     subscribedUsers: { value: 0, applied: false, startDate: "", endDate: "" },
+    gymOwners: { value: 0, applied: false, startDate: "", endDate: "" },
+    gyms: { value: 0, applied: false, startDate: "", endDate: "" },
   });
 
   const [loading, setLoading] = useState(true);
@@ -84,7 +86,7 @@ export default function Home() {
 
   useEffect(() => {
     fetchDashboardData();
-  }, [fittbotTotalUsersFilter, fittbotRevenueFilter, fittbotSubscribedUsersFilter, businessGymOwnersFilter, businessGymsFilter]);
+  }, [fittbotTotalUsersFilter, fittbotRevenueFilter, fittbotSubscribedUsersFilter, businessGymOwnersFilter, businessGymsFilter, customRangeData.gymOwners.applied, customRangeData.gyms.applied]);
 
   const fetchDashboardData = async () => {
     try {
@@ -148,22 +150,42 @@ export default function Home() {
     if (customDateRange.startDate && customDateRange.endDate && customDateRange.activeMetric) {
       const metric = customDateRange.activeMetric;
 
-      // Map metric to the correct filter setter and response key
+      // Map metric to the correct filter setter, response key, and data section
       const metricConfig = {
         totalUsers: {
           filterKey: "totalUsers",
           responseKey: "totalUsers",
+          dataSection: "fittbot",
           filterSetter: setFittbotTotalUsersFilter,
+          apiFilter: "fittbot_filter",
         },
         revenue: {
           filterKey: "revenue",
           responseKey: "revenue",
+          dataSection: "fittbot",
           filterSetter: setFittbotRevenueFilter,
+          apiFilter: "fittbot_filter",
         },
         subscribedUsers: {
           filterKey: "subscribedUsers",
           responseKey: "subscribedUsers",
+          dataSection: "fittbot",
           filterSetter: setFittbotSubscribedUsersFilter,
+          apiFilter: "fittbot_filter",
+        },
+        gymOwners: {
+          filterKey: "gymOwners",
+          responseKey: "gymOwners",
+          dataSection: "business",
+          filterSetter: setBusinessGymOwnersFilter,
+          apiFilter: "business_filter",
+        },
+        gyms: {
+          filterKey: "gyms",
+          responseKey: "gyms",
+          dataSection: "business",
+          filterSetter: setBusinessGymsFilter,
+          apiFilter: "business_filter",
         },
       };
 
@@ -172,12 +194,14 @@ export default function Home() {
       try {
         setLoading(true);
 
+        // Build params based on which section the metric belongs to
         const params = {
-          fittbot_filter: "custom",
-          business_filter: businessGymOwnersFilter,
+          fittbot_filter: "month",
+          business_filter: "month",
           custom_start_date: customDateRange.startDate,
           custom_end_date: customDateRange.endDate,
         };
+        params[config.apiFilter] = "custom";
 
         const response = await axiosInstance.get("/admin/dashboard/overview", {
           params,
@@ -193,7 +217,7 @@ export default function Home() {
           setCustomRangeData(prev => ({
             ...prev,
             [metric]: {
-              value: response.data.data.fittbot[config.responseKey].custom || (metric === "revenue" ? "₹0" : 0),
+              value: response.data.data[config.dataSection][config.responseKey].custom || (metric === "revenue" ? "₹0" : 0),
               applied: true,
               startDate: customDateRange.startDate,
               endDate: customDateRange.endDate,
@@ -356,6 +380,7 @@ export default function Home() {
               <input
                 type="date"
                 value={customDateRange.startDate}
+                max={new Date().toISOString().split('T')[0]}
                 onChange={(e) =>
                   setCustomDateRange({ ...customDateRange, startDate: e.target.value })
                 }
@@ -384,6 +409,7 @@ export default function Home() {
               <input
                 type="date"
                 value={customDateRange.endDate}
+                max={new Date().toISOString().split('T')[0]}
                 onChange={(e) =>
                   setCustomDateRange({ ...customDateRange, endDate: e.target.value })
                 }
@@ -625,18 +651,41 @@ export default function Home() {
                 <select
                   className="filter-dropdown"
                   value={businessGymOwnersFilter}
-                  onChange={(e) => setBusinessGymOwnersFilter(e.target.value)}
+                  onChange={(e) => {
+                    // Clear any pending blur timeout
+                    if (selectBlurTimeoutRef.current) {
+                      clearTimeout(selectBlurTimeoutRef.current);
+                      selectBlurTimeoutRef.current = null;
+                    }
+
+                    const value = e.target.value;
+                    if (value === "custom") {
+                      setBusinessGymOwnersFilter("custom");
+                      openCustomDateModal("gymOwners");
+                    } else {
+                      setBusinessGymOwnersFilter(value);
+                      setCustomRangeData(prev => ({
+                        ...prev,
+                        gymOwners: { value: 0, applied: false, startDate: "", endDate: "" }
+                      }));
+                    }
+                  }}
+                  onFocus={handleSelectFocus}
+                  onBlur={(e) => handleSelectBlur(e, "gymOwners")}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>
                   <option value="month">Last 30 days</option>
                   <option value="overall">Overall</option>
+                  <option value="custom">Custom Range</option>
                 </select>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {dashboardData.business.gymOwners[businessGymOwnersFilter]}
+                  {businessGymOwnersFilter === "custom" && customRangeData.gymOwners.applied
+                    ? customRangeData.gymOwners.value
+                    : dashboardData.business.gymOwners[businessGymOwnersFilter]}
                 </div>
               </div>
             </div>
@@ -654,18 +703,41 @@ export default function Home() {
                 <select
                   className="filter-dropdown"
                   value={businessGymsFilter}
-                  onChange={(e) => setBusinessGymsFilter(e.target.value)}
+                  onChange={(e) => {
+                    // Clear any pending blur timeout
+                    if (selectBlurTimeoutRef.current) {
+                      clearTimeout(selectBlurTimeoutRef.current);
+                      selectBlurTimeoutRef.current = null;
+                    }
+
+                    const value = e.target.value;
+                    if (value === "custom") {
+                      setBusinessGymsFilter("custom");
+                      openCustomDateModal("gyms");
+                    } else {
+                      setBusinessGymsFilter(value);
+                      setCustomRangeData(prev => ({
+                        ...prev,
+                        gyms: { value: 0, applied: false, startDate: "", endDate: "" }
+                      }));
+                    }
+                  }}
+                  onFocus={handleSelectFocus}
+                  onBlur={(e) => handleSelectBlur(e, "gyms")}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <option value="today">Today</option>
                   <option value="week">Last 7 days</option>
                   <option value="month">Last 30 days</option>
                   <option value="overall">Overall</option>
+                  <option value="custom">Custom Range</option>
                 </select>
               </div>
               <div className="card-body-custom">
                 <div className="metric-number">
-                  {dashboardData.business.gyms[businessGymsFilter]}
+                  {businessGymsFilter === "custom" && customRangeData.gyms.applied
+                    ? customRangeData.gyms.value
+                    : dashboardData.business.gyms[businessGymsFilter]}
                 </div>
               </div>
             </div>
