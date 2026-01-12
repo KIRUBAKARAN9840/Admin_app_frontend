@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import axiosInstance from "@/lib/axios";
 import {
   FaSearch,
@@ -12,6 +12,7 @@ import {
 
 export default function Users() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const gymFromUrl = searchParams.get("gym") || "";
 
   // State variables
@@ -479,7 +480,11 @@ export default function Users() {
             <tbody>
               {users.length > 0 ? (
                 users.map((user) => (
-                  <tr key={user.client_id}>
+                  <tr
+                    key={user.client_id}
+                    onClick={() => router.push(`/portal/admin/users/${user.client_id}`)}
+                    style={{ cursor: "pointer" }}
+                  >
                     <td>
                       <div className="user-name">{user.name || "-"}</div>
                     </td>

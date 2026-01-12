@@ -1024,3 +1024,239 @@ a {
 .ml-2 {
   margin-left: 0.5rem;
 }
+
+/* Client Detail Page Styles */
+.client-detail-container {
+  background-color: #121717;
+  color: #ffffff;
+  padding: 1rem;
+  min-height: 100vh;
+}
+
+.client-detail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.client-detail-title {
+  font-size: 28px;
+  font-weight: 600;
+  margin: 0;
+  color: #ffffff;
+}
+
+.client-detail-card {
+  background: #293338;
+  border: 1px solid #3a4553;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+
+.client-detail-card-header {
+  background: #1e2529;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid #3a4553;
+}
+
+.client-detail-card-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0;
+}
+
+.client-detail-card-body {
+  padding: 1.5rem;
+}
+
+.client-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.client-detail-cards-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+}
+
+.client-detail-profile-section {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #3a4553;
+  margin-bottom: 1.5rem;
+}
+
+.client-detail-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: #3a4553;
+  overflow: hidden;
+  border: 2px solid #FF5757;
+  flex-shrink: 0;
+}
+
+.client-detail-avatar-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  font-weight: 600;
+  color: #FF5757;
+}
+
+.client-detail-name-section {
+  flex: 1;
+}
+
+.client-detail-name {
+  font-size: 24px;
+  font-weight: 600;
+  color: #ffffff;
+  margin: 0 0 0.25rem 0;
+}
+
+.client-detail-id {
+  font-size: 14px;
+  color: #888;
+  margin: 0;
+}
+
+.client-detail-info-section {
+  display: flex;
+  flex-direction: column;
+}
+
+.client-detail-info-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1rem;
+}
+
+.client-detail-info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.client-detail-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: #888;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.client-detail-value {
+  font-size: 14px;
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.client-detail-full-width {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.client-detail-full-width .client-detail-info-item {
+  gap: 0.5rem;
+}
+
+.client-detail-text {
+  font-size: 14px;
+  color: #ccc;
+  line-height: 1.6;
+  margin: 0;
+  padding: 0.75rem;
+  background: #1e2529;
+  border-radius: 6px;
+  border: 1px solid #3a4553;
+}
+
+/* Status Badge */
+.status-badge {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.status-badge.active {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+  border: 1px solid #22c55e;
+}
+
+.status-badge.inactive {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  border: 1px solid #ef4444;
+}
+
+/* Responsive Styles */
+@media (max-width: 768px) {
+  .client-detail-container {
+    padding: 0.75rem;
+  }
+
+  .client-detail-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .client-detail-title {
+    font-size: 22px;
+  }
+
+  .client-detail-profile-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .client-detail-info-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .client-detail-cards-row {
+    grid-template-columns: 1fr;
+  }
+
+  .client-detail-card-body {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .client-detail-title {
+    font-size: 20px;
+  }
+
+  .client-detail-name {
+    font-size: 20px;
+  }
+
+  .client-detail-avatar {
+    width: 60px;
+    height: 60px;
+  }
+
+  .client-detail-avatar-placeholder {
+    font-size: 24px;
+  }
+}
