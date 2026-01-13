@@ -11,6 +11,8 @@ export default function PurchaseHistory() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("dailypass");
   const [dailyPassData, setDailyPassData] = useState([]);
+  const [sessionData, setSessionData] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
 
   // Fetch daily pass data
   const fetchDailyPassData = useCallback(async () => {
@@ -34,9 +36,37 @@ export default function PurchaseHistory() {
     }
   }, [clientId]);
 
+  // Fetch session bookings data
+  const fetchSessionData = useCallback(async () => {
+    try {
+      setSessionsLoading(true);
+      console.log("[PURCHASE-HISTORY] Fetching session data for client_id:", clientId);
+      const response = await axiosInstance.get(`/admin/users/${clientId}/session-bookings`);
+      console.log("[PURCHASE-HISTORY] Sessions API response:", response.data);
+      if (response.data.success) {
+        setSessionData(response.data.data);
+        console.log("[PURCHASE-HISTORY] Session data loaded:", response.data.data.length, "records");
+      } else {
+        console.error("[PURCHASE-HISTORY] Sessions API returned success=false");
+      }
+    } catch (err) {
+      console.error("[PURCHASE-HISTORY] Error fetching session data:", err);
+      console.error("[PURCHASE-HISTORY] Error details:", err.response?.data || err.message);
+      alert("Failed to load session data. Please try again.");
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, [clientId]);
+
   useEffect(() => {
     fetchDailyPassData();
   }, [fetchDailyPassData]);
+
+  useEffect(() => {
+    if (activeTab === "sessions") {
+      fetchSessionData();
+    }
+  }, [activeTab, fetchSessionData]);
 
   const formatDate = (dateString) => {
     if (!dateString) return "-";
@@ -45,6 +75,15 @@ export default function PurchaseHistory() {
       month: "short",
       year: "numeric",
     });
+  };
+
+  const formatTime = (timeString) => {
+    if (!timeString) return "-";
+    const [hours, minutes, seconds] = timeString.split(":");
+    const hour = parseInt(hours, 10);
+    const ampm = hour >= 12 ? "PM" : "AM";
+    const formattedHour = hour % 12 || 12;
+    return `${formattedHour}:${minutes} ${ampm}`;
   };
 
   const formatDateTime = (dateString) => {
@@ -205,10 +244,96 @@ export default function PurchaseHistory() {
 
         {activeTab === "sessions" && (
           <div className="sessions-tab">
-            <div className="no-data-message">
-              <div style={{ fontSize: "48px", marginBottom: "1rem" }}>🏋️</div>
-              <p>Sessions data coming soon...</p>
-            </div>
+            {sessionsLoading ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: "200px",
+                }}
+              >
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    border: "3px solid #3a3a3a",
+                    borderTop: "3px solid #FF5757",
+                    borderRadius: "50%",
+                    animation: "spin 1s linear infinite",
+                  }}
+                />
+              </div>
+            ) : sessionData.length === 0 ? (
+              <div className="no-data-message">
+                <div style={{ fontSize: "48px", marginBottom: "1rem" }}>🏋️</div>
+                <p>No session bookings found</p>
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="purchase-table">
+                  <thead>
+                    <tr>
+                      <th>Purchase Date</th>
+                      <th>Booking Date</th>
+                      <th>Session Name</th>
+                      <th>Gym Name</th>
+                      <th>Time</th>
+                      <th>Amount</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {sessionData.map((session) => {
+                      const statusStyle = getStatusColor(session.status);
+                      const timeRange =
+                        session.start_time && session.end_time
+                          ? `${formatTime(session.start_time)} - ${formatTime(session.end_time)}`
+                          : session.start_time
+                          ? formatTime(session.start_time)
+                          : "-";
+                      return (
+                        <tr key={session.id}>
+                          <td>{formatDateTime(session.created_at)}</td>
+                          <td>{formatDate(session.booking_date)}</td>
+                          <td>
+                            <span
+                              style={{
+                                textTransform: "capitalize",
+                                fontWeight: "500",
+                              }}
+                            >
+                              {session.session_name
+                                .replace(/_/g, " ")
+                                .replace(/\b\w/g, (l) => l.toUpperCase())}
+                            </span>
+                          </td>
+                          <td>{session.gym_name || "-"}</td>
+                          <td>{timeRange}</td>
+                          <td>
+                            {session.price_paid
+                              ? `₹${session.price_paid}`
+                              : "-"}
+                          </td>
+                          <td>
+                            <span
+                              className="status-badge"
+                              style={{
+                                color: statusStyle.color,
+                                backgroundColor: statusStyle.bg,
+                                borderColor: statusStyle.border,
+                              }}
+                            >
+                              {session.status || "-"}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         )}
       </div>
