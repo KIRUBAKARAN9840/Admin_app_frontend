@@ -15,6 +15,8 @@ export default function PurchaseHistory() {
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [subscriptionData, setSubscriptionData] = useState([]);
   const [subscriptionLoading, setSubscriptionLoading] = useState(false);
+  const [gymMembershipData, setGymMembershipData] = useState([]);
+  const [gymMembershipLoading, setGymMembershipLoading] = useState(false);
 
   // Fetch daily pass data
   const fetchDailyPassData = useCallback(async () => {
@@ -82,6 +84,28 @@ export default function PurchaseHistory() {
     }
   }, [clientId]);
 
+  // Fetch Gym Membership data
+  const fetchGymMembershipData = useCallback(async () => {
+    try {
+      setGymMembershipLoading(true);
+      console.log("[PURCHASE-HISTORY] Fetching gym membership data for client_id:", clientId);
+      const response = await axiosInstance.get(`/admin/users/${clientId}/gym-membership`);
+      console.log("[PURCHASE-HISTORY] Gym Membership API response:", response.data);
+      if (response.data.success) {
+        setGymMembershipData(response.data.data);
+        console.log("[PURCHASE-HISTORY] Gym Membership data loaded:", response.data.data.length, "records");
+      } else {
+        console.error("[PURCHASE-HISTORY] Gym Membership API returned success=false");
+      }
+    } catch (err) {
+      console.error("[PURCHASE-HISTORY] Error fetching gym membership data:", err);
+      console.error("[PURCHASE-HISTORY] Error details:", err.response?.data || err.message);
+      alert("Failed to load gym membership data. Please try again.");
+    } finally {
+      setGymMembershipLoading(false);
+    }
+  }, [clientId]);
+
   useEffect(() => {
     fetchDailyPassData();
   }, [fetchDailyPassData]);
@@ -91,8 +115,10 @@ export default function PurchaseHistory() {
       fetchSessionData();
     } else if (activeTab === "subscription") {
       fetchSubscriptionData();
+    } else if (activeTab === "gym-membership") {
+      fetchGymMembershipData();
     }
-  }, [activeTab, fetchSessionData, fetchSubscriptionData]);
+  }, [activeTab, fetchSessionData, fetchSubscriptionData, fetchGymMembershipData]);
 
   const formatDate = (dateString) => {
     if (!dateString) return "-";
@@ -185,6 +211,12 @@ export default function PurchaseHistory() {
           onClick={() => setActiveTab("subscription")}
         >
           Fittbot Subscription
+        </button>
+        <button
+          className={`tab-button ${activeTab === "gym-membership" ? "active" : ""}`}
+          onClick={() => setActiveTab("gym-membership")}
+        >
+          Gym Membership
         </button>
       </div>
 
@@ -436,6 +468,84 @@ export default function PurchaseHistory() {
                         <td>
                           {sub.amount
                             ? `₹${(sub.amount / 100).toFixed(2)}`
+                            : "-"}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "gym-membership" && (
+          <div className="gym-membership-tab">
+            {gymMembershipLoading ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: "200px",
+                }}
+              >
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    border: "3px solid #3a3a3a",
+                    borderTop: "3px solid #FF5757",
+                    borderRadius: "50%",
+                    animation: "spin 1s linear infinite",
+                  }}
+                />
+              </div>
+            ) : gymMembershipData.length === 0 ? (
+              <div className="no-data-message">
+                <div style={{ fontSize: "48px", marginBottom: "1rem" }}>🏋️</div>
+                <p>No Gym Membership purchases found</p>
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="purchase-table">
+                  <thead>
+                    <tr>
+                      <th>Purchase Date</th>
+                      <th>Provider</th>
+                      <th>Order Status</th>
+                      <th>Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {gymMembershipData.map((membership) => (
+                      <tr key={membership.id}>
+                        <td>{formatDateTime(membership.captured_at || membership.created_at)}</td>
+                        <td>
+                          <span
+                            style={{
+                              textTransform: "capitalize",
+                              fontWeight: "500",
+                            }}
+                          >
+                            {membership.provider?.replace(/_/g, " ") || "-"}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className="status-badge"
+                            style={{
+                              color: "#22c55e",
+                              backgroundColor: "rgba(34, 197, 94, 0.1)",
+                              borderColor: "#22c55e",
+                            }}
+                          >
+                            {membership.order_status || membership.status || "-"}
+                          </span>
+                        </td>
+                        <td>
+                          {membership.amount
+                            ? `₹${(membership.amount / 100).toFixed(2)}`
                             : "-"}
                         </td>
                       </tr>
