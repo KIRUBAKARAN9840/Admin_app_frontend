@@ -13,6 +13,8 @@ export default function PurchaseHistory() {
   const [dailyPassData, setDailyPassData] = useState([]);
   const [sessionData, setSessionData] = useState([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [subscriptionData, setSubscriptionData] = useState([]);
+  const [subscriptionLoading, setSubscriptionLoading] = useState(false);
 
   // Fetch daily pass data
   const fetchDailyPassData = useCallback(async () => {
@@ -58,6 +60,28 @@ export default function PurchaseHistory() {
     }
   }, [clientId]);
 
+  // Fetch Fittbot subscription data
+  const fetchSubscriptionData = useCallback(async () => {
+    try {
+      setSubscriptionLoading(true);
+      console.log("[PURCHASE-HISTORY] Fetching subscription data for client_id:", clientId);
+      const response = await axiosInstance.get(`/admin/users/${clientId}/fittbot-subscription`);
+      console.log("[PURCHASE-HISTORY] Subscription API response:", response.data);
+      if (response.data.success) {
+        setSubscriptionData(response.data.data);
+        console.log("[PURCHASE-HISTORY] Subscription data loaded:", response.data.data.length, "records");
+      } else {
+        console.error("[PURCHASE-HISTORY] Subscription API returned success=false");
+      }
+    } catch (err) {
+      console.error("[PURCHASE-HISTORY] Error fetching subscription data:", err);
+      console.error("[PURCHASE-HISTORY] Error details:", err.response?.data || err.message);
+      alert("Failed to load subscription data. Please try again.");
+    } finally {
+      setSubscriptionLoading(false);
+    }
+  }, [clientId]);
+
   useEffect(() => {
     fetchDailyPassData();
   }, [fetchDailyPassData]);
@@ -65,8 +89,10 @@ export default function PurchaseHistory() {
   useEffect(() => {
     if (activeTab === "sessions") {
       fetchSessionData();
+    } else if (activeTab === "subscription") {
+      fetchSubscriptionData();
     }
-  }, [activeTab, fetchSessionData]);
+  }, [activeTab, fetchSessionData, fetchSubscriptionData]);
 
   const formatDate = (dateString) => {
     if (!dateString) return "-";
@@ -153,6 +179,12 @@ export default function PurchaseHistory() {
           onClick={() => setActiveTab("sessions")}
         >
           Sessions
+        </button>
+        <button
+          className={`tab-button ${activeTab === "subscription" ? "active" : ""}`}
+          onClick={() => setActiveTab("subscription")}
+        >
+          Fittbot Subscription
         </button>
       </div>
 
@@ -330,6 +362,84 @@ export default function PurchaseHistory() {
                         </tr>
                       );
                     })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === "subscription" && (
+          <div className="subscription-tab">
+            {subscriptionLoading ? (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  minHeight: "200px",
+                }}
+              >
+                <div
+                  style={{
+                    width: "40px",
+                    height: "40px",
+                    border: "3px solid #3a3a3a",
+                    borderTop: "3px solid #FF5757",
+                    borderRadius: "50%",
+                    animation: "spin 1s linear infinite",
+                  }}
+                />
+              </div>
+            ) : subscriptionData.length === 0 ? (
+              <div className="no-data-message">
+                <div style={{ fontSize: "48px", marginBottom: "1rem" }}>💎</div>
+                <p>No Fittbot subscription found</p>
+              </div>
+            ) : (
+              <div className="table-responsive">
+                <table className="purchase-table">
+                  <thead>
+                    <tr>
+                      <th>Purchase Date</th>
+                      <th>Provider</th>
+                      <th>Order Status</th>
+                      <th>Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {subscriptionData.map((sub) => (
+                      <tr key={sub.id}>
+                        <td>{formatDateTime(sub.captured_at || sub.created_at)}</td>
+                        <td>
+                          <span
+                            style={{
+                              textTransform: "capitalize",
+                              fontWeight: "500",
+                            }}
+                          >
+                            {sub.provider?.replace(/_/g, " ") || "-"}
+                          </span>
+                        </td>
+                        <td>
+                          <span
+                            className="status-badge"
+                            style={{
+                              color: "#22c55e",
+                              backgroundColor: "rgba(34, 197, 94, 0.1)",
+                              borderColor: "#22c55e",
+                            }}
+                          >
+                            {sub.order_status || sub.status || "-"}
+                          </span>
+                        </td>
+                        <td>
+                          {sub.amount
+                            ? `₹${(sub.amount / 100).toFixed(2)}`
+                            : "-"}
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
