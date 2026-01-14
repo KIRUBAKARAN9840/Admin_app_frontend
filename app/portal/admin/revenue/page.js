@@ -1,851 +1,439 @@
 "use client";
-import { useState, useMemo } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import axiosInstance from "@/lib/axios";
 
-const AVAILABLE_YEARS = [2020, 2021, 2022, 2023, 2024, 2025];
-const MONTH_ORDER = [
-  "Jan",
-  "Feb",
-  "Mar",
-  "Apr",
-  "May",
-  "Jun",
-  "Jul",
-  "Aug",
-  "Sep",
-  "Oct",
-  "Nov",
-  "Dec",
-];
-import {
-  FaSearch,
-  FaFilter,
-  FaSort,
-  FaSortUp,
-  FaSortDown,
-  FaChevronLeft,
-  FaChevronRight,
-  FaRupeeSign,
-  FaDownload,
-  FaTimes,
-} from "react-icons/fa";
+export default function RevenueAnalytics() {
+  const router = useRouter();
+  const [loading, setLoading] = useState(true);
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [gyms, setGyms] = useState([]);
 
-export default function Revenue() {
-  // State for filters
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedYear, setSelectedYear] = useState(2025);
-  const [sortField, setSortField] = useState("month");
-  const [sortOrder, setSortOrder] = useState("asc");
-  const [currentPage, setCurrentPage] = useState(1);
-  const [itemsPerPage, setItemsPerPage] = useState(12);
-  const [chartYear, setChartYear] = useState(2025);
-  const [chartView, setChartView] = useState("year"); // 'year' or 'overall'
+  // Filter states
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [source, setSource] = useState("all");
+  const [gymId, setGymId] = useState("");
 
-  // Export modal state
-  const [showExportModal, setShowExportModal] = useState(false);
-  const [exportData, setExportData] = useState(null);
-  const [exportType, setExportType] = useState(""); // 'card' or 'row'
+  useEffect(() => {
+    // Set default date range (last 30 days to today)
+    const today = new Date();
+    const thirtyDaysAgo = new Date(today);
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
-  // Available years (last 5 years)
-  const years = AVAILABLE_YEARS;
+    setEndDate(today.toISOString().split('T')[0]);
+    setStartDate(thirtyDaysAgo.toISOString().split('T')[0]);
 
-  // Plans from users component
-  const plans = [
-    "Smart Plan",
-    "Gold Plan",
-    "Platinum Plan",
-    "Diamond Plan",
-    "Pro Plan",
-    "Ultimate Plan",
-  ];
+    // Fetch gyms list
+    fetchGyms();
+  }, []);
 
-  // Mock revenue data for cards
-  const revenueCards = {
-    today: "₹75,000",
-    thisMonth: "₹18,50,000",
-    overall: "₹2,45,75,000",
+  useEffect(() => {
+    if (startDate && endDate) {
+      fetchRevenueAnalytics();
+    }
+  }, [startDate, endDate, source, gymId]);
+
+  const fetchGyms = async () => {
+    try {
+      const response = await axiosInstance.get("/admin/dashboard/overview");
+      if (response.data.success && response.data.data.business) {
+        // You might want to add a gyms list endpoint, for now using gym breakdown
+        setGyms(response.data.data.business.gyms || []);
+      }
+    } catch (err) {
+      console.error("[REVENUE_ANALYTICS] Error fetching gyms:", err);
+    }
   };
 
-  // Mock monthly revenue data for all years
-  const [allRevenueData] = useState({
-    2025: [
-      { month: "Jan", amount: 1200000, topPlan: "Platinum Plan" },
-      { month: "Feb", amount: 1350000, topPlan: "Diamond Plan" },
-      { month: "Mar", amount: 1180000, topPlan: "Gold Plan" },
-      { month: "Apr", amount: 1420000, topPlan: "Platinum Plan" },
-      { month: "May", amount: 1380000, topPlan: "Ultimate Plan" },
-      { month: "Jun", amount: 1650000, topPlan: "Diamond Plan" },
-      { month: "Jul", amount: 1720000, topPlan: "Platinum Plan" },
-    ],
-    2024: [
-      { month: "Jan", amount: 1200000, topPlan: "Platinum Plan" },
-      { month: "Feb", amount: 1350000, topPlan: "Diamond Plan" },
-      { month: "Mar", amount: 1180000, topPlan: "Gold Plan" },
-      { month: "Apr", amount: 1420000, topPlan: "Platinum Plan" },
-      { month: "May", amount: 1380000, topPlan: "Ultimate Plan" },
-      { month: "Jun", amount: 1650000, topPlan: "Diamond Plan" },
-      { month: "Jul", amount: 1720000, topPlan: "Platinum Plan" },
-      { month: "Aug", amount: 1580000, topPlan: "Pro Plan" },
-      { month: "Sep", amount: 1690000, topPlan: "Ultimate Plan" },
-      { month: "Oct", amount: 1750000, topPlan: "Diamond Plan" },
-      { month: "Nov", amount: 1620000, topPlan: "Platinum Plan" },
-      { month: "Dec", amount: 1850000, topPlan: "Ultimate Plan" },
-    ],
-    2023: [
-      { month: "Jan", amount: 980000, topPlan: "Gold Plan" },
-      { month: "Feb", amount: 1120000, topPlan: "Platinum Plan" },
-      { month: "Mar", amount: 1050000, topPlan: "Smart Plan" },
-      { month: "Apr", amount: 1180000, topPlan: "Gold Plan" },
-      { month: "May", amount: 1250000, topPlan: "Platinum Plan" },
-      { month: "Jun", amount: 1320000, topPlan: "Diamond Plan" },
-      { month: "Jul", amount: 1280000, topPlan: "Pro Plan" },
-      { month: "Aug", amount: 1350000, topPlan: "Platinum Plan" },
-      { month: "Sep", amount: 1420000, topPlan: "Ultimate Plan" },
-      { month: "Oct", amount: 1380000, topPlan: "Diamond Plan" },
-      { month: "Nov", amount: 1450000, topPlan: "Platinum Plan" },
-      { month: "Dec", amount: 1520000, topPlan: "Ultimate Plan" },
-    ],
-    2022: [
-      { month: "Jan", amount: 750000, topPlan: "Smart Plan" },
-      { month: "Feb", amount: 820000, topPlan: "Gold Plan" },
-      { month: "Mar", amount: 880000, topPlan: "Smart Plan" },
-      { month: "Apr", amount: 920000, topPlan: "Gold Plan" },
-      { month: "May", amount: 950000, topPlan: "Platinum Plan" },
-      { month: "Jun", amount: 1020000, topPlan: "Gold Plan" },
-      { month: "Jul", amount: 1080000, topPlan: "Platinum Plan" },
-      { month: "Aug", amount: 1120000, topPlan: "Diamond Plan" },
-      { month: "Sep", amount: 1150000, topPlan: "Platinum Plan" },
-      { month: "Oct", amount: 1180000, topPlan: "Pro Plan" },
-      { month: "Nov", amount: 1220000, topPlan: "Diamond Plan" },
-      { month: "Dec", amount: 1280000, topPlan: "Platinum Plan" },
-    ],
-    2021: [
-      { month: "Jan", amount: 520000, topPlan: "Smart Plan" },
-      { month: "Feb", amount: 580000, topPlan: "Smart Plan" },
-      { month: "Mar", amount: 620000, topPlan: "Gold Plan" },
-      { month: "Apr", amount: 660000, topPlan: "Smart Plan" },
-      { month: "May", amount: 720000, topPlan: "Gold Plan" },
-      { month: "Jun", amount: 780000, topPlan: "Platinum Plan" },
-      { month: "Jul", amount: 820000, topPlan: "Gold Plan" },
-      { month: "Aug", amount: 850000, topPlan: "Platinum Plan" },
-      { month: "Sep", amount: 890000, topPlan: "Gold Plan" },
-      { month: "Oct", amount: 920000, topPlan: "Platinum Plan" },
-      { month: "Nov", amount: 950000, topPlan: "Diamond Plan" },
-      { month: "Dec", amount: 980000, topPlan: "Platinum Plan" },
-    ],
-    2020: [
-      { month: "Jan", amount: 320000, topPlan: "Smart Plan" },
-      { month: "Feb", amount: 350000, topPlan: "Smart Plan" },
-      { month: "Mar", amount: 280000, topPlan: "Smart Plan" },
-      { month: "Apr", amount: 220000, topPlan: "Smart Plan" },
-      { month: "May", amount: 250000, topPlan: "Smart Plan" },
-      { month: "Jun", amount: 320000, topPlan: "Gold Plan" },
-      { month: "Jul", amount: 380000, topPlan: "Smart Plan" },
-      { month: "Aug", amount: 420000, topPlan: "Gold Plan" },
-      { month: "Sep", amount: 450000, topPlan: "Smart Plan" },
-      { month: "Oct", amount: 480000, topPlan: "Gold Plan" },
-      { month: "Nov", amount: 520000, topPlan: "Platinum Plan" },
-      { month: "Dec", amount: 550000, topPlan: "Gold Plan" },
-    ],
-  });
-
-  // Get overall data (combine all years)
-  const overallRevenueData = useMemo(() => {
-    const combined = [];
-    years.forEach((year) => {
-      (allRevenueData[year] || []).forEach((month) => {
-        combined.push({
-          ...month,
-          year,
-          displayMonth: `${month.month} ${year}`,
-        });
-      });
-    });
-    return combined.sort((a, b) => {
-      if (a.year !== b.year) return b.year - a.year;
-      return MONTH_ORDER.indexOf(b.month) - MONTH_ORDER.indexOf(a.month);
-    });
-  }, [allRevenueData, years]);
-
-  // Get current data based on selected year
-  const currentData = useMemo(() => {
-    if (selectedYear === "overall") {
-      return overallRevenueData;
-    }
-    return allRevenueData[selectedYear] || [];
-  }, [selectedYear, overallRevenueData, allRevenueData]);
-
-  // Filter and sort data
-  const filteredAndSortedData = useMemo(() => {
-    let filtered = currentData.filter((item) => {
-      const searchMatch =
-        item.month.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.topPlan.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        item.amount.toString().includes(searchTerm);
-
-      return searchMatch;
-    });
-
-    // Sort data
-    filtered.sort((a, b) => {
-      let aValue, bValue;
-
-      if (sortField === "month") {
-        aValue = MONTH_ORDER.indexOf(a.month);
-        bValue = MONTH_ORDER.indexOf(b.month);
-      } else if (sortField === "amount") {
-        aValue = a.amount;
-        bValue = b.amount;
-      } else if (sortField === "topPlan") {
-        aValue = a.topPlan;
-        bValue = b.topPlan;
+  const fetchRevenueAnalytics = async () => {
+    try {
+      setLoading(true);
+      const params = {
+        start_date: startDate,
+        end_date: endDate,
+      };
+      if (source !== "all") {
+        params.source = source;
+      }
+      if (gymId) {
+        params.gym_id = gymId;
       }
 
-      if (sortOrder === "asc") {
-        return aValue > bValue ? 1 : -1;
+      const response = await axiosInstance.get("/admin/dashboard/revenue-analytics", {
+        params,
+      });
+
+      if (response.data.success) {
+        setAnalyticsData(response.data.data);
       } else {
-        return aValue < bValue ? 1 : -1;
+        throw new Error(response.data.message || "Failed to fetch revenue analytics");
       }
-    });
-
-    return filtered;
-  }, [currentData, searchTerm, sortField, sortOrder]);
-
-  // Pagination
-  const totalPages = Math.ceil(filteredAndSortedData.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedData = filteredAndSortedData.slice(
-    startIndex,
-    startIndex + itemsPerPage
-  );
-
-  // Chart data
-  const chartData = useMemo(() => {
-    if (chartView === "overall") {
-      // Show yearly totals
-      return years.map((year) => {
-        const yearTotal = (allRevenueData[year] || []).reduce(
-          (sum, month) => sum + month.amount,
-          0
-        );
-        return {
-          label: year.toString(),
-          amount: yearTotal / 100000, // Convert to lakhs for better visualization
-        };
-      });
+    } catch (err) {
+      console.error("[REVENUE_ANALYTICS] Error:", err);
+    } finally {
+      setLoading(false);
     }
-
-    // Show monthly data for selected year
-    return (allRevenueData[chartYear] || []).map((month) => ({
-      label: month.month,
-      amount: month.amount / 100000, // Convert to lakhs
-    }));
-  }, [chartView, chartYear, years, allRevenueData]);
-
-  // Export functions
-  const handleExportCard = (cardType) => {
-    let data;
-    switch (cardType) {
-      case "today":
-        data = { type: "Today's Revenue", amount: revenueCards.today };
-        break;
-      case "thisMonth":
-        data = { type: "This Month's Revenue", amount: revenueCards.thisMonth };
-        break;
-      case "overall":
-        data = { type: "Overall Revenue", amount: revenueCards.overall };
-        break;
-      default:
-        data = null;
-    }
-
-    setExportData(data);
-    setExportType("card");
-    setShowExportModal(true);
   };
 
-  const handleExportRow = (rowData) => {
-    setExportData(rowData);
-    setExportType("row");
-    setShowExportModal(true);
-  };
-
-  const confirmExport = () => {
-    // Close modal and reset state
-    setShowExportModal(false);
-    setExportData(null);
-    setExportType("");
-  };
-
-  const cancelExport = () => {
-    setShowExportModal(false);
-    setExportData(null);
-    setExportType("");
-  };
-
-  // Format currency
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(amount);
+    return `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
   };
 
-  // Handle filter changes
-  const handleFilterChange = (filterType, value) => {
-    setCurrentPage(1);
-    if (filterType === "search") setSearchTerm(value);
-    if (filterType === "year") setSelectedYear(value);
+  const formatDate = (dateString) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
-  // Handle sort
-  const handleSort = (field) => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === "asc" ? "desc" : "asc");
-    } else {
-      setSortField(field);
-      setSortOrder("asc");
-    }
+  const handleBack = () => {
+    router.push("/portal/admin/home");
   };
 
-  // Get pagination numbers
-  const getPaginationNumbers = () => {
-    const pages = [];
-    const maxVisible = 5;
+  const sourceLabels = {
+    daily_pass: "Daily Pass",
+    sessions: "Sessions",
+    fittbot_subscription: "Fittbot Subscription",
+    gym_membership: "Gym Membership"
+  };
 
-    if (totalPages <= maxVisible) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      if (currentPage <= 3) {
-        for (let i = 1; i <= 4; i++) {
-          pages.push(i);
-        }
-        pages.push("...");
-        pages.push(totalPages);
-      } else if (currentPage >= totalPages - 2) {
-        pages.push(1);
-        pages.push("...");
-        for (let i = totalPages - 3; i <= totalPages; i++) {
-          pages.push(i);
-        }
-      } else {
-        pages.push(1);
-        pages.push("...");
-        for (let i = currentPage - 1; i <= currentPage + 1; i++) {
-          pages.push(i);
-        }
-        pages.push("...");
-        pages.push(totalPages);
-      }
-    }
-
-    return pages;
+  const sourceColors = {
+    daily_pass: "#ffffffff",
+    sessions: "#4CAF50",
+    fittbot_subscription: "#9C27B0",
+    gym_membership: "#2196F3"
   };
 
   return (
-    <div className="revenue-container">
+    <div style={{ padding: "20px", backgroundColor: "#0f0f0f", minHeight: "100vh", color: "#ffffff" }}>
       {/* Header */}
-      <div className="revenue-header">
-        <h2 className="revenue-title">
-          <span style={{ color: "#FF5757" }}>Revenue</span> Analytics
-        </h2>
-      </div>
-
-      {/* Revenue Cards */}
-      <div className="section-container">
-        <div className="row g-4">
-          {/* Today's Revenue */}
-          <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
-              <div className="card-header-custom extra-space">
-                <h6 className="card-title">Today&rsquo;s Revenue</h6>
-                <button
-                  className="btn btn-sm"
-                  onClick={() => handleExportCard("today")}
-                  style={{
-                    background: "#FF5757",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "4px 8px",
-                    fontSize: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <FaDownload size={10} />
-                  Export
-                </button>
-              </div>
-              <div className="card-body-custom">
-                <div className="metric-number">{revenueCards.today}</div>
-                <div className="metric-change positive">+18%</div>
-              </div>
-            </div>
-          </div>
-
-          {/* This Month's Revenue */}
-          <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
-              <div className="card-header-custom extra-space">
-                <h6 className="card-title">This Month&rsquo;s Revenue</h6>
-                <button
-                  className="btn btn-sm"
-                  onClick={() => handleExportCard("thisMonth")}
-                  style={{
-                    background: "#FF5757",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "4px 8px",
-                    fontSize: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <FaDownload size={10} />
-                  Export
-                </button>
-              </div>
-              <div className="card-body-custom">
-                <div className="metric-number">{revenueCards.thisMonth}</div>
-                <div className="metric-change positive">+12%</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Overall Revenue */}
-          <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
-              <div className="card-header-custom extra-space">
-                <h6 className="card-title">Overall Revenue</h6>
-                <button
-                  className="btn btn-sm"
-                  onClick={() => handleExportCard("overall")}
-                  style={{
-                    background: "#FF5757",
-                    color: "white",
-                    border: "none",
-                    borderRadius: "4px",
-                    padding: "4px 8px",
-                    fontSize: "12px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                  }}
-                >
-                  <FaDownload size={10} />
-                  Export
-                </button>
-              </div>
-              <div className="card-body-custom">
-                <div className="metric-number">{revenueCards.overall}</div>
-                <div className="metric-change positive">+25%</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Filters Section */}
-      <div className="section-container">
-        <div className="filters-section">
-          <div className="row pb-0">
-            <div className="col-lg-3 col-md-6 col-sm-12">
-              <div className="search-box">
-                <FaSearch className="search-icon" />
-                <input
-                  type="text"
-                  className="search-input"
-                  placeholder="Search by month, plan, amount..."
-                  value={searchTerm}
-                  onChange={(e) => handleFilterChange("search", e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="col-lg-2 col-md-6 col-sm-12">
-              <select
-                className="filter-select"
-                value={selectedYear}
-                onChange={(e) =>
-                  handleFilterChange(
-                    "year",
-                    e.target.value === "overall"
-                      ? "overall"
-                      : parseInt(e.target.value)
-                  )
-                }
-              >
-                <option value="overall">All Years</option>
-                {years.map((year) => (
-                  <option key={year} value={year}>
-                    {year}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Revenue Table */}
-      <div className="section-container">
-        <div className="table-container">
-          <div className="table-responsive">
-            <table className="revenue-table">
-              <thead>
-                <tr>
-                  <th onClick={() => handleSort("month")} className="sortable">
-                    Month
-                    {sortField === "month" &&
-                      (sortOrder === "asc" ? <FaSortUp /> : <FaSortDown />)}
-                  </th>
-                  <th onClick={() => handleSort("amount")} className="sortable">
-                    Amount (INR)
-                    {sortField === "amount" &&
-                      (sortOrder === "asc" ? <FaSortUp /> : <FaSortDown />)}
-                  </th>
-                  <th
-                    onClick={() => handleSort("topPlan")}
-                    className="sortable"
-                  >
-                    Top Plan
-                    {sortField === "topPlan" &&
-                      (sortOrder === "asc" ? <FaSortUp /> : <FaSortDown />)}
-                  </th>
-                  <th style={{ width: "100px", textAlign: "center" }}>
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {paginatedData.length > 0 ? (
-                  paginatedData.map((item, index) => (
-                    <tr key={index}>
-                      <td>
-                        <div className="month-cell">
-                          {selectedYear === "overall"
-                            ? item.displayMonth
-                            : item.month}
-                        </div>
-                      </td>
-                      <td>
-                        <div className="amount-cell">
-                          <FaRupeeSign className="rupee-icon" />
-                          {formatCurrency(item.amount).replace("₹", "")}
-                        </div>
-                      </td>
-                      <td>
-                        <span className="plan-badge">{item.topPlan}</span>
-                      </td>
-                      <td style={{ textAlign: "center" }}>
-                        <button
-                          className="btn btn-sm"
-                          onClick={() => handleExportRow(item)}
-                          style={{
-                            background: "#FF5757",
-                            color: "white",
-                            border: "none",
-                            borderRadius: "4px",
-                            padding: "4px 8px",
-                            fontSize: "12px",
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "4px",
-                            margin: "0 auto",
-                          }}
-                        >
-                          <FaDownload size={10} />
-                          Export
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="4" className="no-data">
-                      No revenue data found matching your criteria
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <div className="pagination-container">
-            <div className="pagination-info">
-              Showing {startIndex + 1} to{" "}
-              {Math.min(
-                startIndex + itemsPerPage,
-                filteredAndSortedData.length
-              )}{" "}
-              of {filteredAndSortedData.length} entries
-            </div>
-
-            <div className="pagination">
-              <button
-                className="pagination-btn"
-                onClick={() => setCurrentPage(currentPage - 1)}
-                disabled={currentPage === 1}
-              >
-                <FaChevronLeft />
-              </button>
-
-              {getPaginationNumbers().map((page, index) => (
-                <button
-                  key={index}
-                  className={`pagination-btn ${
-                    page === currentPage ? "active" : ""
-                  } ${page === "..." ? "dots" : ""}`}
-                  onClick={() =>
-                    typeof page === "number" && setCurrentPage(page)
-                  }
-                  disabled={page === "..."}
-                >
-                  {page}
-                </button>
-              ))}
-
-              <button
-                className="pagination-btn"
-                onClick={() => setCurrentPage(currentPage + 1)}
-                disabled={currentPage === totalPages}
-              >
-                <FaChevronRight />
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Revenue Trends Chart */}
-      <div className="section-container">
-        <div className="dashboard-card chart-card">
-          <div className="card-header-custom">
-            <h3 className="card-title py-2">
-              Revenue <span style={{ color: "#FF5757" }}>Trends</span>
-            </h3>
-            <div className="chart-controls">
-              <select
-                className="filter-dropdown"
-                value={chartView}
-                onChange={(e) => setChartView(e.target.value)}
-              >
-                <option value="year">Monthly View</option>
-                <option value="overall">Yearly View</option>
-              </select>
-              {chartView === "year" && (
-                <select
-                  className="filter-dropdown ml-2"
-                  value={chartYear}
-                  onChange={(e) => setChartYear(parseInt(e.target.value))}
-                >
-                  {years.map((year) => (
-                    <option key={year} value={year}>
-                      {year}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-          </div>
-          <div className="chart-container">
-            <svg className="revenue-chart" viewBox="0 0 400 200">
-              <defs>
-                <linearGradient
-                  id="revenueGradient"
-                  x1="0%"
-                  y1="0%"
-                  x2="0%"
-                  y2="100%"
-                >
-                  <stop offset="0%" stopColor="rgba(255, 87, 87, 0.3)" />
-                  <stop offset="100%" stopColor="rgba(255, 87, 87, 0.1)" />
-                </linearGradient>
-              </defs>
-
-              {/* Generate path based on chart data */}
-              {chartData.length > 0 && (
-                <>
-                  <path
-                    d={`M 0 ${200 - chartData[0].amount * 4} ${chartData
-                      .map(
-                        (point, index) =>
-                          `L ${index * (400 / (chartData.length - 1))} ${
-                            200 - point.amount * 4
-                          }`
-                      )
-                      .join(" ")} L 400 200 L 0 200 Z`}
-                    fill="url(#revenueGradient)"
-                  />
-                  <path
-                    d={`M 0 ${200 - chartData[0].amount * 4} ${chartData
-                      .map(
-                        (point, index) =>
-                          `L ${index * (400 / (chartData.length - 1))} ${
-                            200 - point.amount * 4
-                          }`
-                      )
-                      .join(" ")}`}
-                    stroke="#FF5757"
-                    strokeWidth="3"
-                    fill="none"
-                  />
-                  {chartData.map((point, index) => (
-                    <circle
-                      key={index}
-                      cx={index * (400 / (chartData.length - 1))}
-                      cy={200 - point.amount * 4}
-                      r="4"
-                      fill="#FF5757"
-                    />
-                  ))}
-                </>
-              )}
-            </svg>
-            <div className="chart-labels">
-              {chartData.map((point, index) => (
-                <span key={index} className="chart-label">
-                  {point.label}
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Export Confirmation Modal */}
-      {showExportModal && (
-        <div
+      <div style={{ display: "flex", alignItems: "center", marginBottom: "30px" }}>
+        <button
+          onClick={handleBack}
           style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: "rgba(0, 0, 0, 0.5)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 1000,
+            background: "transparent",
+            border: "1px solid #FF5757",
+            color: "#FF5757",
+            padding: "8px 16px",
+            borderRadius: "6px",
+            cursor: "pointer",
+            marginRight: "20px",
+            fontSize: "14px",
           }}
-          onClick={cancelExport}
+          onMouseEnter={(e) => e.target.style.backgroundColor = "rgba(255, 87, 87, 0.1)"}
+          onMouseLeave={(e) => e.target.style.backgroundColor = "transparent"}
         >
-          <div
-            style={{
-              backgroundColor: "white",
-              borderRadius: "8px",
-              padding: "24px",
-              maxWidth: "400px",
-              width: "90%",
-              boxShadow: "0 10px 25px rgba(0, 0, 0, 0.2)",
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div
+          ← Back to Dashboard
+        </button>
+        <h1 style={{ fontSize: "28px", fontWeight: "600", margin: 0 }}>Total Revenue Analytics</h1>
+      </div>
+
+      {/* Filters */}
+      <div style={{
+        backgroundColor: "#1a1a1a",
+        padding: "20px",
+        borderRadius: "12px",
+        marginBottom: "24px",
+        border: "1px solid #2a2a2a"
+      }}>
+        <div style={{ display: "flex", gap: "20px", flexWrap: "wrap", alignItems: "flex-end" }}>
+          <div style={{ flex: 1, minWidth: "200px" }}>
+            <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", color: "#aaa" }}>
+              Start Date
+            </label>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
               style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: "16px",
+                width: "100%",
+                padding: "10px",
+                backgroundColor: "#2a2a2a",
+                border: "1px solid #3a3a3a",
+                borderRadius: "6px",
+                color: "#ffffff",
+                fontSize: "14px",
+              }}
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: "200px" }}>
+            <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", color: "#aaa" }}>
+              End Date
+            </label>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px",
+                backgroundColor: "#2a2a2a",
+                border: "1px solid #3a3a3a",
+                borderRadius: "6px",
+                color: "#ffffff",
+                fontSize: "14px",
+              }}
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: "200px" }}>
+            <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", color: "#aaa" }}>
+              Source
+            </label>
+            <select
+              value={source}
+              onChange={(e) => setSource(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px",
+                backgroundColor: "#2a2a2a",
+                border: "1px solid #3a3a3a",
+                borderRadius: "6px",
+                color: "#ffffff",
+                fontSize: "14px",
               }}
             >
-              <h3 style={{ margin: 0, color: "#333", fontSize: "18px" }}>
-                Confirm Export
-              </h3>
-              <button
-                onClick={cancelExport}
-                style={{
-                  background: "none",
-                  border: "none",
-                  fontSize: "20px",
-                  cursor: "pointer",
-                  color: "#666",
-                }}
-              >
-                <FaTimes />
-              </button>
-            </div>
+              <option value="all">All Sources</option>
+              <option value="daily_pass">Daily Pass</option>
+              <option value="sessions">Sessions</option>
+              <option value="fittbot_subscription">Fittbot Subscription</option>
+              <option value="gym_membership">Gym Membership</option>
+            </select>
+          </div>
+          <div style={{ flex: 1, minWidth: "200px" }}>
+            <label style={{ display: "block", marginBottom: "8px", fontSize: "14px", color: "#aaa" }}>
+              Gym
+            </label>
+            <select
+              value={gymId}
+              onChange={(e) => setGymId(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px",
+                backgroundColor: "#2a2a2a",
+                border: "1px solid #3a3a3a",
+                borderRadius: "6px",
+                color: "#ffffff",
+                fontSize: "14px",
+              }}
+            >
+              <option value="">All Gyms</option>
+              {analyticsData?.gymBreakdown?.map((gym) => (
+                <option key={gym.gym_id} value={gym.gym_id.toString()}>
+                  {gym.gym_name}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
 
-            <div style={{ marginBottom: "20px", color: "#666" }}>
-              {exportType === "card" ? (
-                <p>
-                  Are you sure you want to export{" "}
-                  <strong>{exportData?.type}</strong>?
-                  <br />
-                  <span style={{ fontSize: "14px", color: "#888" }}>
-                    Amount: {exportData?.amount}
-                  </span>
-                </p>
+      {loading ? (
+        <div style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "400px" }}>
+          <div style={{
+            width: "40px",
+            height: "40px",
+            border: "3px solid #3a3a3a",
+            borderTop: "3px solid #FF5757",
+            borderRadius: "50%",
+            animation: "spin 1s linear infinite",
+          }} />
+        </div>
+      ) : analyticsData ? (
+        <div>
+          {/* Total Revenue Card */}
+          <div style={{
+            backgroundColor: "#1a1a1a",
+            padding: "30px",
+            borderRadius: "12px",
+            marginBottom: "24px",
+            border: "1px solid #2a2a2a",
+            textAlign: "center",
+          }}>
+            <p style={{ fontSize: "14px", color: "#aaa", marginBottom: "10px", margin: 0 }}>
+              Total Revenue
+            </p>
+            <h2 style={{
+              fontSize: "48px",
+              fontWeight: "700",
+              margin: "10px 0",
+              color: "#ffffffff"
+            }}>
+              {formatCurrency(analyticsData.totalRevenue)}
+            </h2>
+            <p style={{ fontSize: "13px", color: "#666", marginTop: "10px", margin: 0 }}>
+              {formatDate(analyticsData.filters.startDate)} - {formatDate(analyticsData.filters.endDate)}
+              {analyticsData.filters.source !== "all" && ` • ${sourceLabels[analyticsData.filters.source] || analyticsData.filters.source}`}
+              {analyticsData.filters.gymId !== "all" && ` • Gym ${analyticsData.filters.gymId}`}
+            </p>
+          </div>
+
+          {/* Source-wise Breakdown */}
+          <div style={{
+            backgroundColor: "#1a1a1a",
+            padding: "24px",
+            borderRadius: "12px",
+            marginBottom: "24px",
+            border: "1px solid #2a2a2a"
+          }}>
+            <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "20px" }}>
+              Revenue by Source
+            </h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "20px" }}>
+              {Object.entries(analyticsData.sourceSplitRupees).map(([key, value]) => (
+                <div key={key} style={{
+                  backgroundColor: "#2a2a2a",
+                  padding: "20px",
+                  borderRadius: "8px",
+                  border: `1px solid ${sourceColors[key] || "#888"}`
+                }}>
+                  <div style={{ fontSize: "14px", color: "#aaa", marginBottom: "8px" }}>
+                    {sourceLabels[key] || key}
+                  </div>
+                  <div style={{ fontSize: "24px", fontWeight: "700", color: sourceColors[key] || "#888" }}>
+                    {formatCurrency(value)}
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#888", marginTop: "4px" }}>
+                    {((value / analyticsData.totalRevenue) * 100).toFixed(1)}% of total
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Charts Grid */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(500px, 1fr))", gap: "24px", marginBottom: "24px" }}>
+            {/* Revenue Over Time Chart */}
+            <div style={{
+              backgroundColor: "#1a1a1a",
+              padding: "24px",
+              borderRadius: "12px",
+              border: "1px solid #2a2a2a"
+            }}>
+              <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "20px" }}>
+                Revenue Over Time
+              </h3>
+              {analyticsData.revenueOverTime && analyticsData.revenueOverTime.length > 0 ? (
+                <div style={{ maxHeight: "300px", overflowY: "auto" }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {analyticsData.revenueOverTime.map((item, index) => {
+                      const maxRevenue = Math.max(...analyticsData.revenueOverTime.map(d => d.revenue));
+                      const barWidth = (item.revenue / maxRevenue) * 100;
+
+                      return (
+                        <div key={index} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                          <div style={{ minWidth: "100px", fontSize: "12px", color: "#888" }}>
+                            {formatDate(item.date)}
+                          </div>
+                          <div style={{ flex: 1, backgroundColor: "#2a2a2a", borderRadius: "4px", height: "24px", overflow: "hidden" }}>
+                            <div
+                              style={{
+                                width: `${barWidth}%`,
+                                height: "100%",
+                                backgroundColor: "#FF5757",
+                                transition: "width 0.3s ease"
+                              }}
+                            />
+                          </div>
+                          <div style={{ minWidth: "80px", textAlign: "right", fontSize: "13px", fontWeight: "500" }}>
+                            {formatCurrency(item.revenue)}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
               ) : (
-                <p>
-                  Are you sure you want to export data for{" "}
-                  <strong>
-                    {selectedYear === "overall"
-                      ? exportData?.displayMonth
-                      : `${exportData?.month} ${selectedYear}`}
-                  </strong>
-                  ?
-                  <br />
-                  <span style={{ fontSize: "14px", color: "#888" }}>
-                    Amount: {formatCurrency(exportData?.amount)}
-                  </span>
-                </p>
+                <p style={{ color: "#888", textAlign: "center", padding: "40px" }}>No data available</p>
               )}
             </div>
 
-            <div
-              style={{
-                display: "flex",
-                gap: "12px",
-                justifyContent: "flex-end",
-              }}
-            >
-              <button
-                onClick={cancelExport}
-                style={{
-                  padding: "8px 16px",
-                  border: "1px solid #ddd",
-                  borderRadius: "4px",
-                  background: "white",
-                  color: "#666",
-                  cursor: "pointer",
-                  fontSize: "14px",
-                }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={confirmExport}
-                style={{
-                  padding: "8px 16px",
-                  border: "none",
-                  borderRadius: "4px",
-                  background: "#FF5757",
-                  color: "white",
-                  cursor: "pointer",
-                  fontSize: "14px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <FaDownload size={12} />
-                Export
-              </button>
+            {/* Source-wise Split Chart */}
+            <div style={{
+              backgroundColor: "#1a1a1a",
+              padding: "24px",
+              borderRadius: "12px",
+              border: "1px solid #2a2a2a"
+            }}>
+              <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "20px" }}>
+                Source Distribution
+              </h3>
+              <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+                {Object.entries(analyticsData.sourceSplitRupees).map(([key, value]) => {
+                  const percentage = (value / analyticsData.totalRevenue) * 100;
+
+                  return (
+                    <div key={key}>
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+                        <span style={{ fontSize: "14px", color: "#aaa" }}>
+                          {sourceLabels[key] || key}
+                        </span>
+                        <span style={{ fontSize: "16px", fontWeight: "600" }}>
+                          {formatCurrency(value)}
+                        </span>
+                      </div>
+                      <div style={{ backgroundColor: "#2a2a2a", borderRadius: "4px", height: "12px", overflow: "hidden" }}>
+                        <div
+                          style={{
+                            width: `${percentage}%`,
+                            height: "100%",
+                            backgroundColor: sourceColors[key] || "#888"
+                          }}
+                        />
+                      </div>
+                      <div style={{ fontSize: "12px", color: "#888", marginTop: "4px" }}>
+                        {percentage.toFixed(1)}%
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
+
+          {/* Gym-wise Breakdown */}
+          {analyticsData.gymBreakdown && analyticsData.gymBreakdown.length > 0 && (
+            <div style={{
+              backgroundColor: "#1a1a1a",
+              padding: "24px",
+              borderRadius: "12px",
+              border: "1px solid #2a2a2a"
+            }}>
+              <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "20px" }}>
+                Revenue by Gym
+              </h3>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "16px" }}>
+                {analyticsData.gymBreakdown.slice(0, 20).map((gym) => (
+                  <div key={gym.gym_id} style={{
+                    backgroundColor: "#2a2a2a",
+                    padding: "16px",
+                    borderRadius: "8px",
+                  }}>
+                    <div style={{ fontSize: "12px", color: "#aaa", marginBottom: "4px" }}>
+                      {gym.gym_name}
+                    </div>
+                    <div style={{ fontSize: "18px", fontWeight: "700", color: "#FF5757" }}>
+                      {formatCurrency(gym.revenue)}
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {analyticsData.gymBreakdown.length > 20 && (
+                <p style={{ fontSize: "13px", color: "#888", marginTop: "16px", textAlign: "center" }}>
+                  Showing top 20 gyms out of {analyticsData.gymBreakdown.length}
+                </p>
+              )}
+            </div>
+          )}
         </div>
+      ) : (
+        <p style={{ color: "#888", textAlign: "center", padding: "40px" }}>No data available</p>
       )}
+
+      <style jsx>{`
+        @keyframes spin {
+          0% { transform: rotate(0deg); }
+          100% { transform: rotate(360deg); }
+        }
+      `}</style>
     </div>
   );
 }

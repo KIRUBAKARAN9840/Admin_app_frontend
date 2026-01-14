@@ -512,6 +512,7 @@ export default function PurchaseHistory() {
                   <thead>
                     <tr>
                       <th>Purchase Date</th>
+                      <th>Gym Name</th>
                       <th>Provider</th>
                       <th>Order Status</th>
                       <th>Amount</th>
@@ -521,6 +522,7 @@ export default function PurchaseHistory() {
                     {gymMembershipData.map((membership) => (
                       <tr key={membership.id}>
                         <td>{formatDateTime(membership.captured_at || membership.created_at)}</td>
+                        <td>{membership.gym_name || "-"}</td>
                         <td>
                           <span
                             style={{

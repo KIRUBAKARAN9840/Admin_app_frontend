@@ -561,7 +561,11 @@ export default function Home() {
 
           {/* Total Revenue Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/revenue")}
+            >
               <div className="card-header-custom">
                 <h6 className="card-title">Total Revenue</h6>
                 <select
