@@ -803,15 +803,21 @@ export default function Home() {
 
           {/* Fittbot Subscriptions Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/fittbot-subscriptions")}
+            >
               <div className="card-header-custom">
                 <h6 className="card-title">Fittbot Subscriptions</h6>
                 <select
                   className="filter-dropdown"
                   value={fittbotSubscriptionsFilter}
-                  onChange={(e) =>
-                    setFittbotSubscriptionsFilter(e.target.value)
-                  }
+                  onChange={(e) => {
+                    setFittbotSubscriptionsFilter(e.target.value);
+                    e.stopPropagation();
+                  }}
+                  onClick={(e) => e.stopPropagation()}
                 >
                   <option value="total">Total</option>
                   <option value="gold">Gold</option>
