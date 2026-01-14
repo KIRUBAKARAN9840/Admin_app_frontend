@@ -18,6 +18,8 @@ const GymDetails = () => {
   const [dailyPass, setDailyPass] = useState(null);
   const [studioPictures, setStudioPictures] = useState([]);
   const [gymName, setGymName] = useState("");
+  const [totalClients, setTotalClients] = useState(0);
+  const [inactiveClients, setInactiveClients] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -66,6 +68,8 @@ const GymDetails = () => {
           setDailyPass(response.data.data.daily_pass);
           setStudioPictures(response.data.data.studio_pictures || []);
           setGymName(response.data.data.gym_name);
+          setTotalClients(response.data.data.total_clients || 0);
+          setInactiveClients(response.data.data.inactive_clients || 0);
         }
       } catch (error) {
         console.error("Error fetching session plans:", error);
@@ -135,6 +139,100 @@ const GymDetails = () => {
           <h2 className="users-title">
             {gymName ? `${gymName} - ` : ""}<span style={{ color: "#FF5757" }}>Plans</span>
           </h2>
+        </div>
+      </div>
+
+      {/* Total Clients Card */}
+      <div className="table-container mb-4">
+        <div
+          className="card"
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "100px" }}
+        >
+          <div className="card-body">
+            <h5 style={{ color: "#FF5757", marginBottom: "15px" }}>Clients</h5>
+            {!loading ? (
+              <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
+                <div
+                  style={{
+                    padding: "20px",
+                    backgroundColor: "#121717",
+                    border: "1px solid #333",
+                    borderRadius: "8px",
+                    display: "inline-block",
+                    minWidth: "200px",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "36px",
+                      fontWeight: "bold",
+                      color: "#ffffff",
+                      marginBottom: "5px",
+                    }}
+                  >
+                    {totalClients}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "13px",
+                      color: "#999",
+                    }}
+                  >
+                    Active Gym Memberships
+                  </div>
+                </div>
+                <div
+                  style={{
+                    padding: "20px",
+                    backgroundColor: "#121717",
+                    border: "1px solid #333",
+                    borderRadius: "8px",
+                    display: "inline-block",
+                    minWidth: "200px",
+                  }}
+                >
+                  <div
+                    style={{
+                      fontSize: "36px",
+                      fontWeight: "bold",
+                      color: "#ffffff",
+                      marginBottom: "5px",
+                    }}
+                  >
+                    {inactiveClients}
+                  </div>
+                  <div
+                    style={{
+                      fontSize: "13px",
+                      color: "#999",
+                    }}
+                  >
+                    Inactive Clients
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div
+                style={{
+                  padding: "20px",
+                  backgroundColor: "#121717",
+                  border: "1px solid #333",
+                  borderRadius: "8px",
+                  display: "inline-block",
+                  minWidth: "200px",
+                }}
+              >
+                <div
+                  style={{
+                    fontSize: "14px",
+                    color: "#999",
+                  }}
+                >
+                  Loading...
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

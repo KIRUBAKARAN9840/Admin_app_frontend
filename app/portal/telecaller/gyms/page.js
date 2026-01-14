@@ -512,7 +512,7 @@ export default function GymStats() {
                 handleFilterChange("totalClients", e.target.value)
               }
             >
-              <option value="all">Total Clients</option>
+              <option value="all">Clients</option>
               {clientRanges.map((range) => (
                 <option key={range.value} value={range.value}>
                   {range.label}
