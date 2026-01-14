@@ -18,6 +18,7 @@ const GymDetails = () => {
   const [dailyPass, setDailyPass] = useState(null);
   const [studioPictures, setStudioPictures] = useState([]);
   const [gymName, setGymName] = useState("");
+  const [gymLogo, setGymLogo] = useState("");
   const [totalClients, setTotalClients] = useState(0);
   const [inactiveClients, setInactiveClients] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState(null);
@@ -68,6 +69,7 @@ const GymDetails = () => {
           setDailyPass(response.data.data.daily_pass);
           setStudioPictures(response.data.data.studio_pictures || []);
           setGymName(response.data.data.gym_name);
+          setGymLogo(response.data.data.gym_logo || "");
           setTotalClients(response.data.data.total_clients || 0);
           setInactiveClients(response.data.data.inactive_clients || 0);
         }
@@ -136,6 +138,19 @@ const GymDetails = () => {
           >
             <FaArrowLeft style={{ color: "#FF5757" }} />
           </button>
+          {gymLogo && (
+            <img
+              src={gymLogo}
+              alt="Gym Logo"
+              style={{
+                width: "50px",
+                height: "50px",
+                borderRadius: "8px",
+                objectFit: "cover",
+                border: "2px solid #333",
+              }}
+            />
+          )}
           <h2 className="users-title">
             {gymName ? `${gymName} - ` : ""}<span style={{ color: "#FF5757" }}>Plans</span>
           </h2>
