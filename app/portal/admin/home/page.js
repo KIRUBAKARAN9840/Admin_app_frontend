@@ -784,7 +784,11 @@ export default function Home() {
         <div className="row g-4">
           {/* Free Trial Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/freetrial")}
+            >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">Free Trial</h6>
               </div>
@@ -838,7 +842,11 @@ export default function Home() {
 
           {/* Complimentary Subscriptions Card */}
           <div className="col-xl-4 col-lg-6 col-md-6">
-            <div className="dashboard-card">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/complimentary")}
+            >
               <div className="card-header-custom extra-space">
                 <h6 className="card-title">Complimentary Subscriptions</h6>
               </div>
