@@ -21,6 +21,10 @@ export default function Users() {
   const [searchTerm, setSearchTerm] = useState(gymFromUrl);
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState(gymFromUrl);
   const [planFilter, setPlanFilter] = useState("all");
+  const [dateFilter, setDateFilter] = useState("all"); // all, today, week, month, custom
+  const [customStartDate, setCustomStartDate] = useState("");
+  const [customEndDate, setCustomEndDate] = useState("");
+  const [showCustomDateModal, setShowCustomDateModal] = useState(false);
   const [sortOrder, setSortOrder] = useState("desc");
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -85,6 +89,14 @@ export default function Users() {
         params.plan = planFilter;
       }
 
+      if (dateFilter && dateFilter !== "all") {
+        params.date_filter = dateFilter;
+        if (dateFilter === "custom" && customStartDate && customEndDate) {
+          params.custom_start_date = customStartDate;
+          params.custom_end_date = customEndDate;
+        }
+      }
+
       const response = await axiosInstance.get("/admin/users", { params });
 
       if (response.data.success) {
@@ -97,7 +109,7 @@ export default function Users() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, itemsPerPage, planFilter, debouncedSearchTerm, sortOrder]);
+  }, [currentPage, itemsPerPage, planFilter, debouncedSearchTerm, sortOrder, dateFilter, customStartDate, customEndDate]);
 
   // Fetch users when filters change
   useEffect(() => {
@@ -351,6 +363,158 @@ export default function Users() {
         </div>
       )}
 
+      {/* Custom Date Range Modal */}
+      {showCustomDateModal && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(0, 0, 0, 0.7)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              background: "#1e1e1e",
+              border: "1px solid #333",
+              borderRadius: "8px",
+              padding: "2rem",
+              minWidth: "400px",
+              maxWidth: "500px",
+            }}
+          >
+            <h3
+              style={{
+                color: "white",
+                marginBottom: "1.5rem",
+                fontSize: "18px",
+                fontWeight: "600",
+              }}
+            >
+              Custom Date Range
+            </h3>
+
+            <div style={{ marginBottom: "1rem" }}>
+              <label
+                style={{
+                  display: "block",
+                  color: "#ccc",
+                  fontSize: "14px",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                Start Date
+              </label>
+              <input
+                type="date"
+                value={customStartDate}
+                onChange={(e) => setCustomStartDate(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  background: "#2a2a2a",
+                  border: "1px solid #3a3a3a",
+                  borderRadius: "6px",
+                  color: "white",
+                  fontSize: "14px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <div style={{ marginBottom: "2rem" }}>
+              <label
+                style={{
+                  display: "block",
+                  color: "#ccc",
+                  fontSize: "14px",
+                  marginBottom: "0.5rem",
+                }}
+              >
+                End Date
+              </label>
+              <input
+                type="date"
+                value={customEndDate}
+                onChange={(e) => setCustomEndDate(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px",
+                  background: "#2a2a2a",
+                  border: "1px solid #3a3a3a",
+                  borderRadius: "6px",
+                  color: "white",
+                  fontSize: "14px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <div
+              style={{
+                display: "flex",
+                gap: "1rem",
+                justifyContent: "flex-end",
+              }}
+            >
+              <button
+                onClick={() => {
+                  setShowCustomDateModal(false);
+                  setCustomStartDate("");
+                  setCustomEndDate("");
+                }}
+                style={{
+                  background: "transparent",
+                  border: "1px solid #444",
+                  color: "white",
+                  padding: "8px 20px",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  fontSize: "13px",
+                  fontWeight: "500",
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  if (customStartDate && customEndDate) {
+                    setDateFilter("custom");
+                    setCurrentPage(1);
+                    setShowCustomDateModal(false);
+                  }
+                }}
+                disabled={!customStartDate || !customEndDate}
+                style={{
+                  background:
+                    customStartDate && customEndDate
+                      ? "#FF5757"
+                      : "#666",
+                  border: "none",
+                  color: "white",
+                  padding: "8px 20px",
+                  borderRadius: "6px",
+                  cursor:
+                    customStartDate && customEndDate
+                      ? "pointer"
+                      : "not-allowed",
+                  fontSize: "13px",
+                  fontWeight: "600",
+                }}
+              >
+                Apply
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="users-header">
         <h2 className="users-title">
           <span style={{ color: "#FF5757" }}>Fitt</span>bot Users
@@ -433,6 +597,30 @@ export default function Users() {
                   {plan.plan_name}
                 </option>
               ))}
+            </select>
+          </div>
+
+          <div className="col-lg-2 col-md-6 col-sm-12">
+            <select
+              className="filter-select"
+              value={dateFilter}
+              onChange={(e) => {
+                const value = e.target.value;
+                if (value === "custom") {
+                  setShowCustomDateModal(true);
+                } else {
+                  setDateFilter(value);
+                  setCustomStartDate("");
+                  setCustomEndDate("");
+                  setCurrentPage(1);
+                }
+              }}
+            >
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="week">Last 7 Days</option>
+              <option value="month">Last 30 Days</option>
+              <option value="custom">Custom Range</option>
             </select>
           </div>
 
