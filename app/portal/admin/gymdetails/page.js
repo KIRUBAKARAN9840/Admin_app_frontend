@@ -168,6 +168,7 @@ const GymDetails = () => {
             {!loading ? (
               <div style={{ display: "flex", gap: "16px", flexWrap: "wrap" }}>
                 <div
+                  onClick={() => router.push(`/portal/admin/gym-details/active-clients?id=${gymId}`)}
                   style={{
                     padding: "20px",
                     backgroundColor: "#121717",
@@ -175,6 +176,14 @@ const GymDetails = () => {
                     borderRadius: "8px",
                     display: "inline-block",
                     minWidth: "200px",
+                    cursor: "pointer",
+                    transition: "background-color 0.2s ease",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = "#1a1f1f";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "#121717";
                   }}
                 >
                   <div
@@ -193,10 +202,11 @@ const GymDetails = () => {
                       color: "#999",
                     }}
                   >
-                    Active Gym Memberships
+                    Active Gym Clients
                   </div>
                 </div>
                 <div
+                  onClick={() => router.push(`/portal/admin/gym-details/inactive-clients?id=${gymId}`)}
                   style={{
                     padding: "20px",
                     backgroundColor: "#121717",
@@ -204,6 +214,14 @@ const GymDetails = () => {
                     borderRadius: "8px",
                     display: "inline-block",
                     minWidth: "200px",
+                    cursor: "pointer",
+                    transition: "background-color 0.2s ease",
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.backgroundColor = "#1a1f1f";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.backgroundColor = "#121717";
                   }}
                 >
                   <div
