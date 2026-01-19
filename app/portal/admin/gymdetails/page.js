@@ -21,6 +21,7 @@ const GymDetails = () => {
   const [gymLogo, setGymLogo] = useState("");
   const [totalClients, setTotalClients] = useState(0);
   const [inactiveClients, setInactiveClients] = useState(0);
+  const [recurringSubscribers, setRecurringSubscribers] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
@@ -72,6 +73,17 @@ const GymDetails = () => {
           setGymLogo(response.data.data.gym_logo || "");
           setTotalClients(response.data.data.total_clients || 0);
           setInactiveClients(response.data.data.inactive_clients || 0);
+        }
+
+        // Fetch recurring subscribers count
+        try {
+          const recurringResponse = await axiosInstance.get(`/admin/gym-stats/${gymId}/recurring-subscribers?limit=1`);
+          if (recurringResponse.data.success) {
+            setRecurringSubscribers(recurringResponse.data.data.total || 0);
+          }
+        } catch (recurringError) {
+          console.error("Error fetching recurring subscribers:", recurringError);
+          setRecurringSubscribers(0);
         }
       } catch (error) {
         console.error("Error fetching session plans:", error);
@@ -1038,6 +1050,56 @@ const GymDetails = () => {
                 </p>
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Recurring Subscribers */}
+      <div className="table-container">
+        <div
+          className="card"
+          style={{ backgroundColor: "#1a1f1f", border: "1px solid #333", minHeight: "100px" }}
+        >
+          <div className="card-body">
+            <h5 style={{ color: "#FF5757", marginBottom: "15px" }}>Recurring Subscribers</h5>
+            <div
+              onClick={() => router.push(`/portal/admin/gym-details/recurring-subscribers?id=${gymId}`)}
+              style={{
+                padding: "20px",
+                backgroundColor: "#121717",
+                border: "1px solid #333",
+                borderRadius: "8px",
+                display: "inline-block",
+                minWidth: "200px",
+                cursor: "pointer",
+                transition: "background-color 0.2s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = "#1a1f1f";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "#121717";
+              }}
+            >
+              <div
+                style={{
+                  fontSize: "36px",
+                  fontWeight: "bold",
+                  color: "#ffffff",
+                  marginBottom: "5px",
+                }}
+              >
+                {recurringSubscribers}
+              </div>
+              <div
+                style={{
+                  fontSize: "13px",
+                  color: "#999",
+                }}
+              >
+                Clients subscribed multiple times
+              </div>
+            </div>
           </div>
         </div>
       </div>

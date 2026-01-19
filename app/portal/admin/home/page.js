@@ -70,6 +70,9 @@ export default function Home() {
       onboard: 0,
       noUploads: 0,
     },
+    recurringSubscribers: {
+      total: 0,
+    },
   });
 
   useEffect(() => {
@@ -107,6 +110,24 @@ export default function Home() {
         throw new Error(
           response.data.message || "Failed to fetch dashboard data"
         );
+      }
+
+      // Fetch recurring subscribers count
+      try {
+        const recurringResponse = await axiosInstance.get("/admin/dashboard/recurring-subscribers");
+        console.log("[HOME-PAGE] Recurring subscribers response:", recurringResponse.data);
+        if (recurringResponse.data.success && recurringResponse.data.data) {
+          setDashboardData(prev => ({
+            ...prev,
+            recurringSubscribers: {
+              total: recurringResponse.data.data.total || 0
+            }
+          }));
+        } else {
+          console.log("[HOME-PAGE] Recurring subscribers response was not successful:", recurringResponse.data);
+        }
+      } catch (recurringErr) {
+        console.error("[HOME-PAGE] Error fetching recurring subscribers:", recurringErr);
       }
     } catch (err) {
       console.error("[HOME-PAGE] Error:", err);
@@ -984,6 +1005,34 @@ export default function Home() {
               <div className="card-body-custom">
                 <div className="metric-number">
                   {dashboardData.gymPhotos.noUploads || 0}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recurring Subscribers Section */}
+      <div className="section-container">
+        <h3 className="section-heading">
+          <span style={{ color: "#FF5757" }}>Recurring</span> Subscribers
+        </h3>
+        <div className="row g-4">
+          <div className="col-xl-4 col-lg-6 col-md-6">
+            <div
+              className="dashboard-card"
+              style={{ cursor: "pointer" }}
+              onClick={() => router.push("/portal/admin/recurring-subscribers")}
+            >
+              <div className="card-header-custom extra-space">
+                <h6 className="card-title">Total Recurring Subscribers</h6>
+              </div>
+              <div className="card-body-custom">
+                <div className="metric-number">
+                  {dashboardData.recurringSubscribers?.total ?? 0}
+                </div>
+                <div className="metric-description">
+                  Clients subscribed multiple times
                 </div>
               </div>
             </div>
